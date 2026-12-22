@@ -10,7 +10,7 @@ Seite https://zaddyp.github.io/gator-guide/ im Browser öffnen und der Anleitung
 
 ## Eigene Kartendatei
 
-Unter «Mehr» lässt sich eine eigene Kartendatei laden. Sie bleibt auf dem Gerät und gehört nicht in dieses Verzeichnis. Format: ZIP ohne Kompression mit `karte.json` (`{"app":"gator-guide","art":"karte","v":1,"name":"…","min":3,"max":6,"meer":"#2f90b0"}`) und Kacheln `z/x/y.jpg`. Eine Kachel deckt 256/2^z Karteneinheiten ab, eine Einheit sind 32 Meter.
+Unter «Mehr» lässt sich eine eigene Kartendatei laden. Sie bleibt auf dem Gerät und gehört nicht in dieses Verzeichnis. Format: ZIP ohne Kompression mit `karte.json` (`{"app":"gator-guide","art":"karte","v":1,"name":"…","min":3,"max":6,"meer":"#2f90b0"}`) und Kacheln `z/x/y.jpg`. Eine Kachel deckt 256/2^z Karteneinheiten ab, eine Einheit sind 32 Meter. Freiwillig dazu `gebaeude.json` für die 3D-Ansicht: `[[Höhe, [x,y,x,y,…], [Loch …]], …]`, alles in Karteneinheiten.
 
 ## Daten
 
@@ -19,6 +19,7 @@ Unter «Mehr» lässt sich eine eigene Kartendatei laden. Sie bleibt auf dem Ger
 - Zusätzliche Gebäude und Ortsnamen: [gtadb.org](https://map.gtadb.org) und Mitwirkende, CC BY 4.0, nachgezeichnet von [Ruchira Edirisinghe](https://github.com/ruchira-edirisinghe/leonida-secrets), gefiltert.
 - Zusätzliche Läden und Bars: [GTA6Help](https://github.com/clientswebynite-blip/gta6-leonida-data), CC BY 4.0.
 - Startpunkte der Missionen: Ortsangaben aus [Six Companion](https://github.com/m0rhua/six-companion) und [Paradrew](https://paradrew.com/en/gta-6/map/missions/), den Gebäuden der Karte zugeordnet.
+- 3D-Ansicht: eigene Darstellung (`drei.js`). Farben, Fenster, Dächer, Bäume und Höhen sind frei gestaltet oder geschätzt. Dreiecke: [earcut](https://github.com/mapbox/earcut), ISC-Lizenz.
 - Symbole: [Lucide](https://lucide.dev/license), ISC-Lizenz.
 - Weitere Quellen stehen in der App unter «Mehr».
 - Spielbilder werden von der Quellseite geladen und liegen nicht in diesem Verzeichnis.
