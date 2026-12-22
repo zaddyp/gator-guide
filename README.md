@@ -10,7 +10,7 @@ Seite https://zaddyp.github.io/gator-guide/ im Browser öffnen und der Anleitung
 
 ## Daten
 
-- Karte und Fundorte: [Open GTA 6 Map](https://github.com/fbritoferreira/gta6), CC BY 4.0, vereinfacht und auf Deutsch aufbereitet. Gebäudehöhen sind geschätzt.
+- Karte und Fundorte: [Open GTA 6 Map](https://github.com/fbritoferreira/gta6), CC BY 4.0, vereinfacht und auf Deutsch aufbereitet. Gebäudehöhen sind geschätzt. Laut Quelle sind Umrisse und Strassen von Rockstars Druckkarte und der Karte im Spiel nachgezeichnet. Die offene Lizenz deckt die Arbeit der Community ab, nicht mögliche Rechte von Rockstar.
 - Zusätzliche Kartendetails: [Benoît Allard, Leonida Map](https://github.com/benallard/gta6-leonida-osm), CC BY 4.0, umgerechnet und vereinfacht.
 - Zusätzliche Gebäude und Ortsnamen: [gtadb.org](https://map.gtadb.org) und Mitwirkende, CC BY 4.0, nachgezeichnet von [Ruchira Edirisinghe](https://github.com/ruchira-edirisinghe/leonida-secrets), gefiltert.
 - Zusätzliche Läden und Bars: [GTA6Help](https://github.com/clientswebynite-blip/gta6-leonida-data), CC BY 4.0.
