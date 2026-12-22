@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Gator Guide</title>
+<meta name="claude:search" content="Gator Guide, inoffizielle Begleit-App für GTA VI auf Deutsch: Fundort-Karte in 2D und 3D mit Filtern, Routen und Kartensets, dazu Missionen pro Kapitel, alle 55 Trophäen, 100-Prozent-Vorgaben, Anleitungen und eine eigene Videosammlung. Man hakt Gefundenes ab, setzt eigene Punkte und liest Fortschritt aus Screenshots ein. Auch: Collectibles Map, Lösungskarte, Trophy Tracker, Walkthrough.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon.png">
+<style>
+:root{color-scheme:light;--bg:#f3f1ed;--card:#fff;--ink:#1d1d1f;--muted:#6f6b66;--line:#e6e2dc;--fill:#ece9e4;--acc:#c2325f;--accfg:#fff;--ok:#2f7a55;--bar:rgba(250,249,247,.93);
+--sea:#8ccfd2;--shallow:#a9dedd;--land:#f4ecdb;--sand:#f8e3b0;--urban:#e8dfd0;--park:#cfe0b2;--road:#fff;--hwy:#f0ab62;--edge:#6fb0b5;--bld:#dccfb9;--wall:#b9a98d;--paved:#dedbd3;--case:#cfc3ad;--rail:#8f8778;--lab:#3a3a3c;--halo:#fff;
+--shadow:0 1px 2px rgba(0,0,0,.06),0 4px 16px rgba(0,0,0,.1);--top:env(safe-area-inset-top,0px);--bot:env(safe-area-inset-bottom,0px)}
+:root[data-theme=dark]{color-scheme:dark;--bg:#111313;--card:#1b1e1e;--ink:#ecebe8;--muted:#a5a29c;--line:#2d3131;--fill:#2a2f2f;--acc:#ff7a9c;--accfg:#2a0713;--ok:#6fcf9b;--bar:rgba(22,24,24,.94);
+--sea:#12303b;--shallow:#183c47;--land:#3a413d;--sand:#5a523c;--urban:#464b48;--park:#35503c;--road:#737b77;--hwy:#a8713a;--edge:#0b222b;--bld:#69706c;--wall:#4e5552;--paved:#565c59;--case:#2a302d;--rail:#8d948f;--lab:#e9e7e2;--halo:#14191a}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#111313;--card:#1b1e1e;--ink:#ecebe8;--muted:#a5a29c;--line:#2d3131;--fill:#2a2f2f;--acc:#ff7a9c;--accfg:#2a0713;--ok:#6fcf9b;--bar:rgba(22,24,24,.94);
+--sea:#12303b;--shallow:#183c47;--land:#3a413d;--sand:#5a523c;--urban:#464b48;--park:#35503c;--road:#737b77;--hwy:#a8713a;--edge:#0b222b;--bld:#69706c;--wall:#4e5552;--paved:#565c59;--case:#2a302d;--rail:#8d948f;--lab:#e9e7e2;--halo:#14191a}}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;overflow:hidden;background:var(--bg);color:var(--ink);font:16px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,Helvetica,Arial,sans-serif;-webkit-text-size-adjust:100%}
+button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer;border:0;background:none}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+[hidden]{display:none!important}
+svg.i{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.view{position:absolute;inset:0 0 calc(58px + var(--bot)) 0}
+.page{overflow-y:auto;padding:calc(var(--top) + 16px) 16px 28px}
+.page>*{max-width:860px;margin-inline:auto}
+h1{font-size:28px;line-height:1.1;margin:0 auto 14px;letter-spacing:-.5px}h2{font-size:17px;margin:0 0 6px}
+canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block;cursor:grab}
+nav{position:fixed;inset:auto 0 0 0;z-index:30;display:flex;justify-content:center;background:var(--bar);border-top:1px solid var(--line);padding-bottom:var(--bot)}
+nav button{flex:1;max-width:190px;height:57px;color:var(--muted);font-size:13px;font-weight:500;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+nav button[aria-current=page]{color:var(--acc);font-weight:600}
+.top{position:absolute;left:0;right:0;top:calc(var(--top) + 10px);z-index:5;pointer-events:none}
+.top>*{pointer-events:auto}
+.srch{display:flex;gap:8px;padding:0 12px;max-width:640px}
+.srch input,.btn.f{box-shadow:var(--shadow)}
+input[type=search],select,input.t,textarea{width:100%;height:46px;padding:0 14px;border:0;border-radius:13px;background:var(--fill);font-size:16px;-webkit-appearance:none;appearance:none}
+textarea{height:80px;padding:10px 14px}
+.srch input[type=search]{background:var(--card)}
+.btn{min-height:46px;padding:0 16px;border-radius:13px;background:var(--fill);font-weight:600;font-size:15px;display:inline-flex;align-items:center;justify-content:center;gap:7px;text-decoration:none;color:var(--ink)}
+.btn.f{background:var(--card);flex:none}.btn.p{background:var(--acc);color:var(--accfg)}
+.btn.bad{color:var(--acc)}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:10px 12px;scrollbar-width:none}.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;height:44px;padding:0 14px 0 8px;border-radius:999px;background:var(--card);box-shadow:var(--shadow);font-size:14px;font-weight:500;display:inline-flex;align-items:center;gap:7px}
+.chip[aria-pressed=false]{opacity:.78}.chip[aria-pressed=false] .ic{filter:grayscale(1);opacity:.6}
+.ic{width:28px;height:28px;border-radius:50%;flex:none;display:grid;place-items:center;background:var(--c);color:#fff}.ic svg{width:17px;height:17px;stroke-width:2.1}
+.zoom{position:absolute;right:12px;bottom:34px;z-index:4;display:grid;gap:8px}
+.zoom button{width:46px;height:46px;border-radius:13px;background:var(--card);box-shadow:var(--shadow);display:grid;place-items:center}
+.zoom button[aria-pressed=true]{background:var(--acc);color:var(--accfg)}
+.cred{position:absolute;left:8px;bottom:5px;z-index:3;font-size:13px;color:var(--lab);background:color-mix(in srgb,var(--card) 75%,transparent);padding:1px 7px;border-radius:7px}.cred a{color:inherit}
+.res{margin:6px 12px 0;max-width:616px;background:var(--card);border-radius:14px;box-shadow:var(--shadow);max-height:50vh;overflow:auto}
+.row{display:flex;gap:12px;align-items:center;width:100%;text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);min-height:56px}.row:last-child{border:0}
+.row>span:not(.ic){flex:1}.row b{display:block;font-weight:600;font-size:15px;line-height:1.25;overflow-wrap:anywhere}.row small{color:var(--muted);font-size:13px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.row.done b{text-decoration:line-through;color:var(--muted)}
+.ck{width:44px;height:44px;flex:none;border-radius:50%;display:grid;place-items:center;color:var(--muted)}.ck i{width:26px;height:26px;border-radius:50%;border:2px solid currentColor;display:grid;place-items:center}.ck svg{width:16px;height:16px;stroke-width:3;opacity:0}
+.ck[aria-pressed=true]{color:var(--ok)}.ck[aria-pressed=true] svg{opacity:1}
+.panel{background:var(--card);border-radius:16px;box-shadow:0 1px 3px rgba(0,0,0,.07);overflow:hidden;margin-bottom:14px}.panel.pad{padding:14px 16px}
+.panel p{margin:0 0 10px}.panel p:last-child,.panel ul:last-child{margin-bottom:0}.panel ul{margin:0;padding-left:20px}.panel li{margin-bottom:6px}.panel a{color:var(--acc)}
+.sheet{position:absolute;left:0;right:0;bottom:0;z-index:12;background:var(--card);border-radius:20px 20px 0 0;box-shadow:0 -6px 30px rgba(0,0,0,.2);padding:14px 16px 16px;max-width:520px;max-height:62%;overflow:auto}
+@media(min-width:700px){.sheet{left:12px;bottom:34px;border-radius:20px;width:400px}}
+.hd{display:flex;gap:12px;align-items:flex-start}.hd>div{flex:1}.hd h2{margin:0;font-size:18px;line-height:1.25;overflow-wrap:anywhere}.x{width:44px;height:44px;margin:-6px -8px 0 0;display:grid;place-items:center;color:var(--muted);flex:none}
+.sub{color:var(--muted);font-size:14px}.sheet p{margin:10px 0}.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.acts .btn{flex:1 1 150px}
+.flt{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.4);display:flex;align-items:flex-end;justify-content:center}
+.flt>div{background:var(--bg);width:100%;max-width:640px;max-height:88%;border-radius:22px 22px 0 0;display:flex;flex-direction:column}
+.flt header{display:flex;align-items:center;padding:14px 16px 8px}.flt header h2{flex:1;margin:0;font-size:20px}.flt .bd{overflow:auto;padding:4px 16px 12px}.flt footer{padding:10px 16px calc(12px + var(--bot));border-top:1px solid var(--line)}.flt footer .btn{width:100%}
+.seg{display:flex;background:var(--fill);border-radius:12px;padding:3px;margin-bottom:12px}.seg button{flex:1;min-height:44px;border-radius:10px;font-size:14px;font-weight:600;color:var(--muted)}.seg button[aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 4px rgba(0,0,0,.14)}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:14px}.two label,.fl{font-size:13px;color:var(--muted);display:grid;gap:4px}.two select{background:var(--card);font-size:15px;color:var(--ink)}
+.gh{display:flex;align-items:center;margin:12px 0 6px}.gh h2{flex:1;margin:0}.gh button{min-height:44px;padding:0 8px;color:var(--acc);font-weight:600;font-size:14px}
+.sw{width:44px;height:26px;border-radius:99px;background:var(--fill);box-shadow:inset 0 0 0 1px var(--line);position:relative;flex:none}.sw::after{content:"";position:absolute;width:20px;height:20px;left:3px;top:3px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.35);transition:left .15s}
+[aria-pressed=true]>.sw{background:var(--acc)}[aria-pressed=true]>.sw::after{left:21px}
+.bar{height:9px;border-radius:9px;background:var(--fill);overflow:hidden;margin-top:6px}.bar i{display:block;height:100%;background:var(--c,var(--acc))}
+.big{font-size:44px;font-weight:700;line-height:1;letter-spacing:-1.5px}
+.msg{position:fixed;left:50%;bottom:calc(80px + var(--bot));transform:translateX(-50%);background:var(--ink);color:var(--bg);border-radius:13px;padding:11px 16px;font-size:15px;z-index:60;max-width:90vw}
+.load{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:var(--card);padding:16px 20px;border-radius:16px;box-shadow:var(--shadow);z-index:6;text-align:center;width:min(300px,86vw)}
+.pic{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:14px;background:var(--fill);display:block;margin-top:12px}
+details.panel>summary{list-style:none;cursor:pointer;padding:14px 16px;display:flex;gap:12px;align-items:center}details.panel>summary::-webkit-details-marker{display:none}summary>div{flex:1}summary b{display:block;line-height:1.3}
+.panel .dt{padding:0 16px 14px 68px}.panel .dt p{margin:0 0 8px}.dt a,.lnk a{color:var(--acc);margin-right:16px;display:inline-block;padding:6px 0;font-weight:600;font-size:15px}
+.md{width:36px;height:36px;border-radius:50%;flex:none;display:grid;place-items:center;background:var(--c);color:#fff}.md svg{width:20px;height:20px}
+.num{width:92px!important;height:44px!important;flex:none;text-align:right;padding:0 10px!important}
+.steps{margin:0;padding-left:22px}.steps li{margin-bottom:9px;max-width:66ch}
+iframe.v{width:100%;height:560px;border:0;border-radius:14px;background:var(--fill);display:block}iframe.y{height:auto;aspect-ratio:16/9}
+#v-sammeln .seg,#v-story .seg,#v-hilfe .seg{position:sticky;top:0;z-index:5}
+@media(max-height:640px){.zoom{gap:5px}.zoom button{height:42px}}
+.msg{top:calc(128px + env(safe-area-inset-top));bottom:auto}a.btn{text-align:center;justify-content:center;text-decoration:none}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<section class="view" id="v-karte" aria-label="Karte">
+  <canvas id="cv" tabindex="0" aria-label="Karte. Pfeiltasten verschieben, Plus und Minus zoomen."></canvas>
+  <div class="load" id="load"><b>Karte wird geladen</b><div class="bar"><i id="lb" style="width:0"></i></div><div class="sub" id="lt">Karte und Fundorte</div></div>
+  <div class="top">
+    <div class="srch"><input type="search" id="q" placeholder="Fundort suchen" aria-label="Fundort suchen" autocomplete="off"><button class="btn f" id="bf"><svg class="i" viewBox="0 0 24 24"><path d="M4 6h16M7 12h10M10 18h4"/></svg>Filter</button></div>
+    <div class="res" id="res" hidden></div>
+    <div class="chips" id="chips"></div>
+  </div>
+  <div class="zoom"><button id="d3" aria-pressed="false" aria-label="3D-Ansicht" style="font-weight:700">3D</button><button id="rot" hidden aria-label="Karte drehen"><svg class="i" viewBox="0 0 24 24"><path d="M20 11a8 8 0 10-2 6M20 5v6h-6"/></svg></button><button id="rte" aria-label="Route planen"><svg class="i" viewBox="0 0 24 24"><path d="M6 19a2 2 0 100-.01M18 5a2 2 0 100-.01M8 19h7a4 4 0 000-8H9a3 3 0 010-6h7"/></svg></button><button id="add" aria-pressed="false" aria-label="Eigenen Punkt setzen"><svg class="i" viewBox="0 0 24 24"><path d="M12 21s-7-6-7-11a7 7 0 0114 0c0 5-7 11-7 11zM12 7v6M9 10h6"/></svg></button><button id="zi" aria-label="Vergrössern"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button><button id="zo" aria-label="Verkleinern"><svg class="i" viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button><button id="zf" aria-label="Ganze Karte zeigen"><svg class="i" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button></div>
+  <div class="cred">Daten: <a href="https://github.com/fbritoferreira/gta6">Open GTA 6 Map</a>, CC BY 4.0</div>
+  <div class="sheet" id="sheet" hidden></div>
+</section>
+<section class="view page" id="v-sammeln" hidden><h1>Sammeln</h1><div class="seg" id="sa"><button data-s="liste">Fundorte</button><button data-s="sets">Kartensets</button><button data-s="stand">Fortschritt</button></div>
+  <div data-p="liste"><div class="sub" id="li" style="margin-bottom:10px"></div><div class="panel" id="list"></div><button class="btn" id="more" style="display:flex;width:100%">Mehr anzeigen</button></div>
+  <div data-p="sets"><div id="sets"></div></div>
+  <div data-p="stand"><div class="panel pad"><div class="big" id="pn"></div><div class="sub" id="pt"></div><div class="bar"><i id="pb"></i></div></div><div class="panel pad"><h2>Spielstand übernehmen</h2><p class="sub" id="aiInfo"></p><div class="acts" style="margin-top:0"><button class="btn p" id="aiBtn" hidden>Screenshots einlesen</button><input type="file" id="aiFile" accept="image/*" multiple hidden></div><div id="aiOut"></div></div><div class="gh"><h2>Die 35 Vorgaben für 100 %</h2></div><div class="panel" id="ziele"></div><div id="prog"></div></div></section>
+<section class="view page" id="v-story" hidden><h1>Story</h1><div class="seg" id="st"><button data-s="mis">Missionen</button><button data-s="tro">Trophäen</button></div><div data-p="mis"><div id="mis"></div></div><div data-p="tro"><div id="tro"></div></div></section>
+<section class="view page" id="v-hilfe" hidden><h1>Hilfe</h1><div class="seg" id="hi"><button data-s="anl">Anleitungen</button><button data-s="vid">Videos</button></div><div data-p="anl"><div id="anl"></div></div><div data-p="vid"><div class="panel pad"><form id="vf"><label class="fl">Link zu Instagram, YouTube oder TikTok<input class="t" id="vu" inputmode="url" autocomplete="off" placeholder="https://www.instagram.com/reel/…"></label><label class="fl" style="margin-top:10px">Titel (optional)<input class="t" id="vt" maxlength="120"></label><div class="acts"><button class="btn p">Video speichern</button><button type="button" class="btn" id="vi">Instagram-Export einlesen</button></div></form><input type="file" id="vfile" accept=".json,.zip,application/json,application/zip" hidden><details style="margin-top:12px"><summary>So holst du deine Instagram-Sammlung</summary><ol style="padding-left:20px;margin:8px 0 0"><li>Instagram: Profil, Menü, Kontenübersicht.</li><li>«Deine Informationen und Berechtigungen», dann «Informationen exportieren».</li><li>Nur «Gespeichert» wählen, gesamter Zeitraum, Format JSON.</li><li>Die ZIP-Datei hier einlesen und die Sammlung zu GTA VI auswählen.</li></ol><p class="sub" style="margin-top:8px">Der Export ist eine Momentaufnahme. Neue Videos fügst du per Link hinzu oder du liest einen neuen Export ein. Die Datei verlässt dein Gerät nicht.</p></details><div id="vpick"></div></div><input type="search" id="vq" placeholder="Videos durchsuchen" aria-label="Videos durchsuchen" style="background:var(--card);margin-bottom:12px;display:block"><div id="vids"></div></div></section>
+<section class="view page" id="v-info" hidden><h1>Mehr</h1><div class="panel pad"><h2>Speicherung</h2><p id="sync">Wird geprüft …</p><div class="acts"><button class="btn" id="bk">Sicherung erstellen</button><button class="btn" id="rs">Sicherung einlesen</button></div><input type="file" id="rf" accept=".json,application/json" hidden></div>
+  <div class="panel pad"><h2>Darstellung</h2><div class="seg" id="th" style="margin:8px 0 0"><button data-t="auto">Wie Gerät</button><button data-t="light">Hell</button><button data-t="dark">Dunkel</button></div></div>
+  <div class="panel pad"><h2>Wie verlässlich sind die Punkte?</h2><p>Alle Punkte stammen aus Community-Daten, nicht von Rockstar. «Zweite Quelle bestätigt» heisst: Ein zweiter offener Datensatz führt im Umkreis von 60 Metern einen Punkt derselben Art. Im Spiel geprüft ist damit noch nichts, und die beiden Quellen können auf denselben Daten beruhen.</p><p>Gebäudehöhen in der 3D-Ansicht sind geschätzt, die Grundrisse stammen aus den Kartendaten.</p><p>Bei einigen Kategorien gibt es mehr Punkte als Objekte im Spiel, zum Beispiel bei Sammelkarten mit mehreren möglichen Fundorten.</p></div>
+  <div class="panel pad"><h2>Quellen und Lizenz</h2><ul><li><a href="https://github.com/fbritoferreira/gta6">Open GTA 6 Map</a> (fbritoferreira), <a href="https://creativecommons.org/licenses/by/4.0/deed.de">CC BY 4.0</a>: Umrisse, Strassen, Fundorte und deutsche Texte. Geändert: Auswahl, vereinfachte Linien, zusammengelegte Doppel, Schweizer Schreibweise.</li><li><a href="https://github.com/clientswebynite-blip/gta6-leonida-data">GTA 6 Leonida Data</a> (GTA6Help): nur zum Abgleich der Positionen.</li><li>Missionen: eigene Kurztexte nach <a href="https://outputlag.com/guides/gta-6-walkthrough-missions/">OutputLag</a> und <a href="https://godisageek.com/2026/12/gta-6-mission-list/">God is a Geek</a>. Die Reihenfolge kann im Spiel abweichen.</li><li>Trophäen: <a href="https://gtaplaybook.com/gta6/trophies/">GTA Playbook</a> und <a href="https://www.gamesradar.com/games/grand-theft-auto/gta-6-trophy-achievement-list/">GamesRadar</a>.</li><li>100-%-Vorgaben: <a href="https://www.redbull.com/us-en/gta-6-100-percent-checklist">Red Bull</a>, <a href="https://gtaculture.com/guides/gta-6-collectibles">GTA Culture</a> und <a href="https://stealthygaming.com/gta-6-collectibles/">Stealthy Gaming</a>.</li></ul><p style="margin-top:10px">Datenstand: 22. Dezember 2026.</p></div>
+  <div class="panel pad"><h2>Rechtlicher Hinweis</h2><p id="disc"></p><button class="btn" id="tour">Einführung nochmals zeigen</button></div><div class="panel pad"><p>Inoffizielles Fanprojekt, nicht mit Rockstar Games oder Take-Two Interactive verbunden. Grand Theft Auto ist eine Marke von Take-Two Interactive.</p></div>
+</section>
+</main>
+<nav aria-label="Bereiche"><button data-v="karte"><svg class="i" viewBox="0 0 24 24"><path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14"/></svg>Karte</button><button data-v="sammeln"><svg class="i" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>Sammeln</button><button data-v="story"><svg class="i" viewBox="0 0 24 24"><path d="M7 4h10v5a5 5 0 01-10 0zM7 6H4c0 3 1 5 3.500 5M17 6h3c0 3-1 5-3.500 5M12 14v4M8 20h8"/></svg>Story</button><button data-v="hilfe"><svg class="i" viewBox="0 0 24 24"><path d="M4 5c3-1 6 0 8 2 2-2 5-3 8-2v13c-3-1-6 0-8 2-2-2-5-3-8-2zM12 7v13"/></svg>Hilfe</button><button data-v="info"><svg class="i" viewBox="0 0 24 24"><path d="M5 12h.01M12 12h.01M19 12h.01"/></svg>Mehr</button></nav>
+<div class="flt" id="flt" hidden><div role="dialog" aria-modal="true" aria-label="Filter"><header><h2>Filter</h2><button class="x" id="fx" aria-label="Schliessen"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header><div class="bd" id="fb"></div><footer><button class="btn p" id="fo"></button></footer></div></div>
+<div class="flt" id="onb" hidden><div role="dialog" aria-modal="true" aria-label="Einführung"><div class="bd" id="ob" style="padding:22px 20px 10px"></div><footer><button class="btn p" id="on">Weiter</button></footer></div></div>
+<div class="msg" id="msg" role="status" hidden></div>
+<script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,15 @@
+# Gator Guide
+
+Inoffizielle Begleit-App zu GTA VI auf Deutsch: Fundort-Karte in 2D und 3D, Filter, Routen, Kartensets, Missionen, Trophäen, 100-%-Vorgaben, Anleitungen und eine eigene Videosammlung.
+
+Die App besteht aus statischen Dateien ohne Build-Schritt und läuft direkt auf GitHub Pages. Häkchen, eigene Punkte und Videos liegen nur im Browser des Geräts. Unter «Mehr» lassen sie sich sichern und wieder einlesen.
+
+## Daten
+
+- Karte und Fundorte: [Open GTA 6 Map](https://github.com/fbritoferreira/gta6), CC BY 4.0, vereinfacht und auf Deutsch aufbereitet. Gebäudehöhen sind geschätzt.
+- Weitere Quellen stehen in der App unter «Mehr».
+- Spielbilder werden von der Quellseite geladen und liegen nicht in diesem Verzeichnis.
+
+## Rechtlicher Hinweis
+
+Privates, nicht kommerzielles Fanprojekt für den persönlichen Gebrauch. Keine Verbindung zu Rockstar Games, Take-Two Interactive, Sony oder Meta. Alle Angaben ohne Gewähr, Nutzung auf eigene Verantwortung. Soweit gesetzlich zulässig, wird jede Haftung ausgeschlossen. Namen, Marken und Spielbilder gehören ihren Rechteinhabern.
