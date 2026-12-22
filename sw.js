@@ -1,5 +1,5 @@
 // Zuerst Netz, sonst Zwischenspeicher: die App bleibt aktuell und startet auch offline.
-const C='gator-guide-3',FILES=['./','index.html','app.js','karte.json','detail.json','fundorte.json','orte.json','symbole.js','inhalt.json','manifest.webmanifest','icon.png','icon-192.png','icon-180.png'];
+const C='gator-guide-4',FILES=['./','index.html','app.js','karte.json','detail.json','fundorte.json','orte.json','symbole.js','inhalt.json','manifest.webmanifest','icon.png','icon-192.png','icon-180.png'];
 self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(C).then(c=>c.addAll(FILES)))});
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(n=>n.startsWith('gator-guide-')&&n!==C).map(n=>caches.delete(n)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',e=>{const u=new URL(e.request.url);if(e.request.method!=='GET'||u.origin!==location.origin)return;
