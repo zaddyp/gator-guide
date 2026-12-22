@@ -301,7 +301,7 @@ $('aiFile').onchange=async e=>{const fs=[...e.target.files].slice(0,6);e.target.
 
 /* ---- Sicherung ---- */
 $('bk').onclick=async()=>{const n='gator-guide-sicherung.json',b=new Blob([JSON.stringify({app:'gator-guide',v:1,found:[...found],own,vids,stand})],{type:'application/json'});
-  try{const d=await window.claude?.use?.('downloads');if(d)await d.save({filename:n,data:b});else if(window.claude?.use)return say('Hier ist kein Download möglich');else{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=n;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5e3)}say('Sicherung erstellt')}catch{say('Sicherung abgebrochen')}};
+  try{const d=await window.claude?.use?.('downloads');if(d)await d.save({filename:n,data:b});else if(window.claude?.use)return say('Hier ist kein Download möglich');else if(DEV==='ios'&&navigator.canShare?.({files:[new File([b],n,{type:b.type})]}))await navigator.share({files:[new File([b],n,{type:b.type})]});else{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=n;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5e3)}say('Sicherung erstellt')}catch{say('Sicherung abgebrochen')}};
 $('rs').onclick=()=>$('rf').click();
 $('rf').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const j=JSON.parse(await f.text());if(!['gator-guide','leonida-karte'].includes(j.app))throw 0;
   const kind=i=>/^t\d+$/.test(i)?'trophy':/^m\d+$/.test(i)?'mission':/^g-/.test(i)?'guide':byId.get(i)?.k;
@@ -310,11 +310,52 @@ $('rf').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)ret
   for(const v of Object.values(j.vids||{})){const l=link(v?.u);if(l&&!vids['vid-'+l.k])putV(l,v.t,v.c)}
   for(const z of C.ziele){const n=+j.stand?.[z.i];if(n>0)stand[z.i]=Math.max(stand[z.i]||0,Math.floor(n))}saveStand();index();refresh();say('Sicherung eingelesen')}catch{say('Das ist keine gültige Sicherung')}};
 
+/* ---- Installieren ---- */
+const HOME='https://zaddyp.github.io/gator-guide/',UA=navigator.userAgent||'';
+const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+const DEV=/iPhone|iPad|iPod/.test(UA)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)?'ios':/Android/.test(UA)?'android':/Windows/.test(UA)?'windows':/CrOS/.test(UA)?'chromeos':/Macintosh/.test(UA)?'mac':/Linux/.test(UA)?'linux':'';
+const BRO=/SamsungBrowser/.test(UA)?'samsung':/Firefox|FxiOS/.test(UA)?'firefox':/Edg(e|A|iOS)?\//.test(UA)?'edge':/OPR\/|OPT\/|Vivaldi/.test(UA)?'andere':/Chrome|CriOS|Chromium/.test(UA)?'chrome':/Safari/.test(UA)?'safari':'';
+const CHR=['Klick auf das Installieren-Symbol rechts in der Adressleiste. Fehlt es, öffne das Menü ⋮ und wähle «Streamen, speichern und teilen», dann «Seite als App installieren».','Bestätige mit «Installieren».'],EDG=['Klick auf das App-Symbol rechts in der Adressleiste. Fehlt es, öffne das Menü ··· und wähle «Apps», dann «Diese Seite als App installieren».','Bestätige mit «Installieren».'],
+AND=['Öffne das Menü des Browsers.','Wähle «App installieren» oder «Zum Startbildschirm hinzufügen».','Bestätige. Die App liegt danach auf dem Startbildschirm.'],NOFF=['Firefox kann hier keine Web-Apps installieren. Öffne die Seite dafür in einem anderen Browser aus dieser Liste.'];
+/* [Gerät, Name, [[Browser-Kennungen, Name, Schritte]]] */
+const GUIDE=[['ios','iPhone und iPad',[
+  [['safari'],'Safari',['Tippe auf das Teilen-Symbol, ein Quadrat mit Pfeil nach oben. Ab iOS 26 liegt es im Menü ··· neben der Adressleiste.','Scrolle nach unten und wähle «Zum Home-Bildschirm».','Lass «Als Web-App öffnen» eingeschaltet, falls es erscheint, und tippe auf «Hinzufügen».']],
+  [['chrome','edge','firefox','andere'],'Chrome, Edge, Firefox und andere',['Tippe auf das Teilen-Symbol in der Adressleiste oder im Menü.','Wähle «Zum Home-Bildschirm» und tippe auf «Hinzufügen».','Fehlt der Eintrag, öffne die Seite in Safari.']],
+  [[''],'Aus Instagram, WhatsApp oder ähnlichen Apps',['Dort geht es nicht. Wähle im Menü «In Safari öffnen» und fahre dort fort.']]]],
+ ['android','Android',[
+  [['chrome'],'Chrome',['Öffne das Menü ⋮ oben rechts.','Wähle «App installieren» oder «Zum Startbildschirm hinzufügen», dann «Installieren».','Die App liegt danach auf dem Startbildschirm und in der App-Übersicht.']],
+  [['samsung'],'Samsung Internet',['Tippe auf das Installieren-Symbol in der Adressleiste. Fehlt es, öffne das Menü ☰ und wähle «Seite hinzufügen zu», dann «Startbildschirm».','Bestätige mit «Installieren» oder «Hinzufügen».']],
+  [['edge'],'Edge',['Öffne das Menü ··· unten.','Wähle «Zum Telefon hinzufügen» oder «App installieren» und bestätige.']],
+  [['firefox'],'Firefox',['Öffne das Menü ⋮.','Wähle «App installieren» oder «Zum Startbildschirm hinzufügen» und bestätige.']],
+  [['andere'],'Brave, Opera, Vivaldi und andere',AND]]],
+ ['windows','Windows',[[['edge'],'Edge',EDG],[['chrome'],'Chrome und Brave',CHR],[['firefox'],'Firefox ab Version 143',['Klick auf das Web-App-Symbol in der Adressleiste. Die App landet in der Taskleiste und im Startmenü.','In der Version aus dem Microsoft Store geht das ab Firefox 150.','Im privaten Fenster fehlt das Symbol.']],[['andere'],'Opera, Vivaldi und andere',['Suche im Menü oder mit Rechtsklick auf den Tab nach «App installieren».','Fehlt der Eintrag, nimm Edge. Der ist bei Windows dabei.']]]],
+ ['mac','Mac',[[['safari'],'Safari ab macOS Sonoma',['Wähle in der Menüleiste «Ablage», dann «Zum Dock hinzufügen».','Prüfe den Namen und klick auf «Hinzufügen».']],[['chrome'],'Chrome und Brave',CHR],[['edge'],'Edge',EDG],[['firefox'],'Firefox',NOFF]]],
+ ['linux','Linux',[[['chrome'],'Chrome, Chromium und Brave',CHR],[['edge'],'Edge',EDG],[['firefox'],'Firefox',NOFF]]],
+ ['chromeos','Chromebook',[[['chrome'],'Chrome',CHR]]]];
+const WHERE={ios:'auf dem Home-Bildschirm',android:'auf dem Startbildschirm',windows:'im Startmenü',mac:'im Dock oder im Ordner «Programme»',linux:'in der App-Übersicht',chromeos:'im Launcher'};
+let ask=null;
+const guide=()=>[...GUIDE].sort((a,b)=>(b[0]===DEV)-(a[0]===DEV)).map(([k,n,b])=>{const me=k===DEV,hit=x=>me&&x[0].includes(BRO);return`<details class="dev"${me?' open':''}><summary>${n}${me?'<span class="you">dein Gerät</span>':''}</summary>${[...b].sort((x,y)=>hit(y)-hit(x)).map(x=>`<h3>${x[1]}${hit(x)&&BRO?' <span class="you">dein Browser</span>':''}</h3>${x[2].length>1?`<ol>${x[2].map(s=>`<li>${s}</li>`).join('')}</ol>`:`<p>${x[2][0]}</p>`}`).join('')}</details>`}).join('');
+const OWN='<p class="sub" style="margin-top:12px">Die installierte App kann einen eigenen Speicher haben, auf iPhone und iPad immer. Hast du im Browser schon etwas abgehakt, erstelle unter «Mehr» eine Sicherung und lies sie in der App ein.</p>';
+function inst(){const t=$('instT'),b=$('instB');
+  if(!web){t.innerHTML=`Installieren lässt sich die Web-Version. Öffne sie im Browser deines Geräts: <a href="${HOME}">zaddyp.github.io/gator-guide</a>. Deinen Stand nimmst du mit einer Sicherung mit.`;b.innerHTML='';return}
+  if(standalone()){t.textContent='Die App ist auf diesem Gerät installiert.';b.innerHTML='<details class="dev"><summary>Auf einem anderen Gerät installieren</summary><p>Öffne dort im Browser: <a href="'+HOME+'">zaddyp.github.io/gator-guide</a></p>'+guide()+'</details>';return}
+  t.textContent='Installiert startet Gator Guide wie eine normale App, ohne Adressleiste und auch ohne Internet.';
+  b.innerHTML=(ask?'<div class="acts" style="margin:0 0 12px"><button class="btn p" id="instGo">Jetzt installieren</button></div>':'')+guide()+OWN;if(ask)$('instGo').onclick=install}
+async function install(){const e=ask;if(!e)return false;ask=null;let ok=false;try{await e.prompt();ok=(await e.userChoice)?.outcome==='accepted'}catch{}inst();return ok}
+addEventListener('beforeinstallprompt',e=>{if(!web)return;e.preventDefault();ask=e;inst();if(os===3&&!$('onb').hidden)ob()});
+addEventListener('appinstalled',()=>{ask=null;inst();if(os===3&&!$('onb').hidden){os=4;ob()}else say('App installiert')});
+
 /* ---- Einführung ---- */
 const DISC='Diese App ist ein privates, nicht kommerzielles Fanprojekt für den persönlichen Gebrauch. Sie ist nicht mit Rockstar Games, Take-Two Interactive, Sony oder Meta verbunden. Alle Angaben stammen aus Community-Quellen und können falsch, unvollständig oder veraltet sein. Die Nutzung erfolgt auf eigene Verantwortung. Soweit gesetzlich zulässig, wird jede Haftung ausgeschlossen, auch für Datenverlust, verpasste Spielinhalte und Inhalte verlinkter Seiten. Namen, Marken und Spielbilder gehören ihren Rechteinhabern.';$('disc').textContent=DISC;
 const OB=['<h2 style="font-size:26px">Willkommen beim Gator Guide</h2><p>Fundorte, Missionen, Trophäen und Anleitungen zu GTA VI in einer App.</p><p><b>Vorsicht, Spoiler:</b> Missionstexte und Easter Eggs verraten Teile der Handlung.</p>','<h2 style="font-size:26px">So geht es los</h2><ul style="padding-left:20px"><li>Oben auf der Karte schaltest du Kategorien ein und aus.</li><li>Tippe auf einen Punkt und hak ihn ab.</li><li>«3D» kippt die Karte, das Routensymbol verbindet offene Fundorte.</li><li>Unter «Hilfe» sammelst du Videos.</li></ul>',`<h2 style="font-size:26px">Bitte lesen</h2><p>${DISC}</p><label style="display:flex;gap:12px;align-items:center;min-height:48px;font-weight:600"><input type="checkbox" id="oc" style="width:24px;height:24px;flex:none;accent-color:var(--acc)">Gelesen und einverstanden</label>`];let os=0;
-const ob=()=>{$('ob').innerHTML=OB[os];$('on').textContent=os===2?'App starten':'Weiter';$('on').disabled=os===2;$('on').style.opacity=os===2?.45:1;if(os===2)$('oc').onchange=e=>{$('on').disabled=!e.target.checked;$('on').style.opacity=e.target.checked?1:.45}};
-$('on').onclick=()=>{if(os<2){os++;return ob()}ls.s('ok',1);$('onb').hidden=true};const intro=()=>{os=0;ob();$('onb').hidden=false;$('on').focus()};$('tour').onclick=intro;
-function boot(){if(!ls.g('ok',0))intro();if(web&&location.protocol==='https:'&&'serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{})}
+const ob=()=>{const on=$('on'),b2=$('on2');on.disabled=os===2;on.style.opacity=os===2?.45:1;b2.hidden=os!==3;
+  $('ob').innerHTML=os<3?OB[os]:os===3?`<h2 style="font-size:26px">App installieren</h2><p>${ask?'Ein Klick genügt.':'Folge den Schritten für dein Gerät.'} Danach startet Gator Guide wie eine normale App, auch ohne Internet.</p>${guide()}${DEV==='ios'?'<p class="sub" style="margin-top:12px">Hak deine Funde erst in der installierten App ab, sie hat einen eigenen Speicher.</p>':''}`:`<h2 style="font-size:26px">Wechsle jetzt in die App</h2><p>Du findest Gator Guide ${WHERE[DEV]||'bei deinen Apps'}. Dieses Browserfenster kannst du schliessen.</p>`;
+  on.textContent=os<2?'Weiter':os===2?'Einverstanden':os===3?(ask?'Jetzt installieren':'Ich habe installiert'):'Doch im Browser weiter';$('ob').scrollTop=0;
+  if(os===2)$('oc').onchange=e=>{on.disabled=!e.target.checked;on.style.opacity=e.target.checked?1:.45}};
+const done=()=>{$('onb').hidden=true};
+$('on2').onclick=done;
+$('on').onclick=async()=>{if(os<2){os++;return ob()}if(os===2){ls.s('ok',1);if(!web||standalone())return done();os=3;return ob()}if(os===3){if(ask&&!await install())return ob();os=4;return ob()}done()};
+const intro=()=>{os=0;ob();$('onb').hidden=false;$('on').focus()};$('tour').onclick=intro;
+function boot(){inst();if(!ls.g('ok',0))intro();if(web){if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});navigator.storage?.persist?.().catch(()=>{})}}
 chips();theme(ls.g('theme','auto'));show('karte');load();
 }

@@ -4,6 +4,10 @@ Inoffizielle Begleit-App zu GTA VI auf Deutsch: Fundort-Karte in 2D und 3D, Filt
 
 Die App besteht aus statischen Dateien ohne Build-Schritt und läuft direkt auf GitHub Pages. Häkchen, eigene Punkte und Videos liegen nur im Browser des Geräts. Unter «Mehr» lassen sie sich sichern und wieder einlesen.
 
+## Installieren
+
+Seite https://zaddyp.github.io/gator-guide/ im Browser öffnen und der Anleitung in der Einführung oder unter «Mehr» folgen. Es gibt Schritte für iPhone, iPad, Android, Windows, Mac, Linux und Chromebook. Installiert läuft die App auch ohne Internet.
+
 ## Daten
 
 - Karte und Fundorte: [Open GTA 6 Map](https://github.com/fbritoferreira/gta6), CC BY 4.0, vereinfacht und auf Deutsch aufbereitet. Gebäudehöhen sind geschätzt.
