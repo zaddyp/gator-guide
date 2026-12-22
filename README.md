@@ -8,6 +8,10 @@ Die App besteht aus statischen Dateien ohne Build-Schritt und läuft direkt auf 
 
 Seite https://zaddyp.github.io/gator-guide/ im Browser öffnen und der Anleitung in der Einführung oder unter «Mehr» folgen. Es gibt Schritte für iPhone, iPad, Android, Windows, Mac, Linux und Chromebook. Installiert läuft die App auch ohne Internet.
 
+## Eigene Kartendatei
+
+Unter «Mehr» lässt sich eine eigene Kartendatei laden. Sie bleibt auf dem Gerät und gehört nicht in dieses Verzeichnis. Format: ZIP ohne Kompression mit `karte.json` (`{"app":"gator-guide","art":"karte","v":1,"name":"…","min":3,"max":6,"meer":"#2f90b0"}`) und Kacheln `z/x/y.jpg`. Eine Kachel deckt 256/2^z Karteneinheiten ab, eine Einheit sind 32 Meter.
+
 ## Daten
 
 - Karte und Fundorte: [Open GTA 6 Map](https://github.com/fbritoferreira/gta6), CC BY 4.0, vereinfacht und auf Deutsch aufbereitet. Gebäudehöhen sind geschätzt. Laut Quelle sind Umrisse und Strassen von Rockstars Druckkarte und der Karte im Spiel nachgezeichnet. Die offene Lizenz deckt die Arbeit der Community ab, nicht mögliche Rechte von Rockstar.

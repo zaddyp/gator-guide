@@ -1,4 +1,6 @@
 {
+/* Ältere, zwischengespeicherte Seite mit neuem Code: Seite frisch holen und einmal neu starten */
+if(!document.getElementById('pkB')){let n=0;try{n=+sessionStorage.neu||0;sessionStorage.neu=n+1}catch{n=9}if(n<2)Promise.allSettled(['./','index.html'].map(f=>fetch(f,{cache:'reload'}))).then(()=>location.reload());throw Error('Seite veraltet')}
 const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),nf=n=>n.toLocaleString('de-CH');
 // Schlüssel: [Name, Farbe, Symbol (24er-Raster), Gruppe, 100-%-Vorgabe]
 const K={
@@ -115,12 +117,12 @@ function index(){byId=new Map(P.map(p=>[p.i,p]));for(const[i,o]of Object.entries
 const match=(p,on=F.on)=>on.has(p.k)&&(F.st==='alle'||(F.st==='gef')===found.has(p.i))&&(!F.a||(F.a==='-'?!p.a:p.a===F.a))&&(!F.v||p.v||p.k==='own')&&(!F.s||p.k!=='card'||p.s===F.s);
 function refresh(){vis=[...byId.values()].filter(p=>match(p));ls.s('filter',{...F,on:[...F.on]});chips();draw();sub();if(!$('flt').hidden)filt(true);if(sel&&!$('sheet').hidden&&!$('pf'))card();else if(route&&!sel)rsheet()}
 let chipOrder=null;
-function chips(){chipOrder??=Object.keys(K).sort((a,b)=>F.on.has(b)-F.on.has(a));const e=$('chips'),x=e.scrollLeft;e.innerHTML=PRE.map((p,i)=>`<button class="chip pre" data-pre="${i}" aria-pressed="${preOn(p)}">${ico(p[1])}${p[0]}</button>`).join('')+'<span class="sep"></span>'+chipOrder.map(k=>`<button class="chip" data-k="${k}" aria-pressed="${F.on.has(k)}">${ic(k)}${K[k][0]}</button>`).join('');e.scrollLeft=x}
+function chips(){chipOrder??=Object.keys(K).sort((a,b)=>F.on.has(b)-F.on.has(a));const e=$('chips'),x=e.scrollLeft;e.innerHTML=(pk?`<button class="chip pre" data-pk="1" aria-pressed="${pkOn}">${ico('layers')}Detailkarte</button>`:'')+PRE.map((p,i)=>`<button class="chip pre" data-pre="${i}" aria-pressed="${preOn(p)}">${ico(p[1])}${p[0]}</button>`).join('')+'<span class="sep"></span>'+chipOrder.map(k=>`<button class="chip" data-k="${k}" aria-pressed="${F.on.has(k)}">${ic(k)}${K[k][0]}</button>`).join('');e.scrollLeft=x}
 /* Schnellwahl: zeigt die ganze Gruppe; weitere Gruppen kommen dazu */
 const PRE=[['Missionen','flag',['mission']],['Überfälle','hand-coins',['tresor','smash','bank','payday','gang','labor','laden','towatm','hehler']],['Läden','store',['laden','smash','ammu','kleider','coiffeur','technik','essen','spray','autohaus','tank']],['Sammelobjekte','star',Object.keys(K).filter(k=>K[k][3]===0)]],preOn=p=>p[2].every(k=>F.on.has(k));
 const preset=i=>{const p=PRE[i],was=preOn(p),rest=PRE.filter(q=>q!==p&&preOn(q)).flatMap(q=>q[2]);F.on=new Set(was?rest:[...rest,...p[2]]);F.a=F.v=F.s='';if(F.st==='gef')F.st='offen';route=null;close();refresh();if(!was)say(nf(vis.length)+' Punkte auf der Karte')};
 const tog=k=>{F.on.has(k)?F.on.delete(k):F.on.add(k);refresh()};
-$('chips').onclick=e=>{const q=e.target.closest('[data-pre]');if(q)return preset(+q.dataset.pre);const b=e.target.closest('[data-k]');if(b)tog(b.dataset.k)};
+$('chips').onclick=e=>{if(e.target.closest('[data-pk]')){pkOn=!pkOn;ls.s('pkOn',pkOn);chips();return draw()}const q=e.target.closest('[data-pre]');if(q)return preset(+q.dataset.pre);const b=e.target.closest('[data-k]');if(b)tog(b.dataset.k)};
 function filt(keepScroll){const y=$('fb').scrollTop,n={};for(const p of byId.values())n[p.k]=(n[p.k]||0)+1;
   const ar=[...new Set(P.map(p=>p.a).filter(Boolean))].sort(),sets=[...new Set(P.map(p=>p.k==='card'&&p.s).filter(Boolean))].sort();
   const o=(v,t,c)=>`<option value="${esc(v)}"${v===c?' selected':''}>${esc(t)}</option>`;
@@ -133,6 +135,31 @@ const closeF=()=>{$('flt').hidden=true;$('bf').focus()};$('fx').onclick=$('fo').
 $('fb').onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;if(d.k)tog(d.k);else if(d.s){F.st=d.s;refresh()}else if(d.g){const ks=Object.keys(K).filter(k=>K[k][3]==d.g),all=ks.every(k=>F.on.has(k));ks.forEach(k=>all?F.on.delete(k):F.on.add(k));refresh()}
   const s=d.k?`[data-k="${d.k}"]`:d.s?`[data-s="${d.s}"]`:`[data-g="${d.g}"]`;$('fb').querySelector(s)?.focus({preventScroll:true})};
 $('fb').onchange=e=>{const m={fa:'a',fv:'v',fs:'s'}[e.target.id];if(m){F[m]=e.target.value;if(m==='s'&&F.s)F.on.add('card');refresh()}};
+
+/* ---- Eigene Kartendatei ----
+   ZIP ohne Kompression: karte.json {app:'gator-guide',art:'karte',v:1,name,min,max,meer} und Kacheln z/x/y.jpg.
+   Eine Kachel deckt 256/2^z Karteneinheiten ab. Die Datei bleibt als Ganzes auf dem Gerät, Kacheln werden einzeln daraus gelesen. */
+let pk=null,pkOn=ls.g('pkOn',true);const tiles=new Map(),busy=new Set();
+async function readPack(f){const tail=Math.min(f.size,65557),e=new DataView(await f.slice(f.size-tail).arrayBuffer());let o=tail-22;while(o>=0&&e.getUint32(o,true)!==0x06054b50)o--;if(o<0)throw 0;
+  const at=e.getUint32(o+16,true),n=e.getUint16(o+10,true),b=new DataView(await f.slice(at,at+e.getUint32(o+12,true)).arrayBuffer()),d=new TextDecoder(),ix=new Map();
+  for(let i=0,p=0;i<n;i++){const nl=b.getUint16(p+28,true);if(b.getUint16(p+10,true)===0)ix.set(d.decode(new Uint8Array(b.buffer,p+46,nl)),[b.getUint32(p+42,true),b.getUint32(p+20,true)]);p+=46+nl+b.getUint16(p+30,true)+b.getUint16(p+32,true)}
+  const k={f,ix},m=JSON.parse(await(await part1(k,'karte.json')).text());if(m.app!=='gator-guide'||m.art!=='karte'||!(m.min>=0&&m.max>=m.min&&m.max<=8))throw 0;
+  return{...k,min:m.min,max:m.max,name:String(m.name||'Detailkarte').slice(0,40),meer:/^#[0-9a-f]{6}$/i.test(m.meer)?m.meer:''}}
+async function part1({f,ix},n){const[o,s]=ix.get(n),h=new DataView(await f.slice(o,o+30).arrayBuffer()),a=o+30+h.getUint16(26,true)+h.getUint16(28,true);return f.slice(a,a+s,'image/jpeg')}
+function tile(n){const t=tiles.get(n);if(t){tiles.delete(n);tiles.set(n,t);return t}
+  if(pk.ix.has(n)&&!busy.has(n)&&busy.size<24){const k=pk;busy.add(n);part1(k,n).then(createImageBitmap).then(b=>{if(k!==pk)return b.close();tiles.set(n,b);while(tiles.size>280){const[a,c]=tiles.entries().next().value;tiles.delete(a);c.close()}}).catch(()=>k.ix.delete(n)).finally(()=>{busy.delete(n);draw()})}}
+function ground(x0,y0,x1,y1){const l=Math.max(pk.min,Math.min(pk.max,Math.round(Math.log2(cam.z*dpr)))),u=256/2**l,e=.4/cam.z;
+  for(let y=Math.floor(y0/u);y*u<y1;y++)for(let x=Math.floor(x0/u);x*u<x1;x++){const n=`${l}/${x}/${y}.jpg`;if(!pk.ix.has(n))continue;const t=tile(n);if(t){cx.drawImage(t,x*u,y*u,u+e,u+e);continue}
+    for(let d=1;l-d>=pk.min;d++){const q=2**d,X=Math.floor(x/q),Y=Math.floor(y/q),a=tiles.get(`${l-d}/${X}/${Y}.jpg`)||(l-d===pk.min&&tile(`${l-d}/${X}/${Y}.jpg`));if(a){const w=a.width/q;cx.drawImage(a,(x-X*q)*w,(y-Y*q)*w,w,w,x*u,y*u,u+e,u+e);break}}}}
+const idb=fn=>new Promise((ok,no)=>{const q=indexedDB.open('gator-guide',1);q.onupgradeneeded=()=>q.result.createObjectStore('datei');q.onerror=()=>no(q.error);q.onsuccess=()=>{const t=q.result.transaction('datei','readwrite'),r=fn(t.objectStore('datei'));t.oncomplete=()=>{q.result.close();ok(r?.result)};t.onerror=t.onabort=()=>{q.result.close();no(t.error)}}});
+const usePack=k=>{pk=k;tiles.forEach(b=>b.close());tiles.clear();pkInfo();chips();draw()};
+function pkInfo(t){$('pkT').textContent=t||(pk?`«${pk.name}» ist geladen, ${nf(Math.round(pk.f.size/1e6))} MB. Sie liegt nur auf diesem Gerät.`:'Lade eine Kartendatei, die du selbst erstellt oder privat erhalten hast. Sie bleibt auf diesem Gerät und wird nirgends hochgeladen.');$('pkB').textContent=pk?'Andere Datei wählen':'Kartendatei wählen';$('pkX').hidden=!pk}
+$('pkB').onclick=()=>$('pkF').click();
+$('pkF').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;pkInfo('Datei wird geprüft …');let k;try{k=await readPack(f)}catch{pkInfo();return say('Das ist keine Kartendatei für diese App')}
+  pkOn=true;ls.s('pkOn',true);let kept=true;pkInfo('Datei wird gespeichert …');try{await idb(s=>s.put(f,'karte'));navigator.storage?.persist?.().catch(()=>{})}catch{kept=false}
+  usePack(k);if(!kept)pkInfo(`«${k.name}» ist geladen, konnte aber nicht gespeichert werden. Sie gilt nur, bis du die App schliesst.`);show('karte');say('Detailkarte ist aktiv')};
+$('pkX').onclick=async()=>{try{await idb(s=>s.delete('karte'))}catch{}usePack(null);say('Kartendatei entfernt')};
+const loadPack=async()=>{try{const f=await idb(s=>s.get('karte'));if(f)usePack(await readPack(f))}catch{}};
 
 /* ---- Karte ---- */
 /* Missionen am selben Ort werden als Ring um den Startpunkt gezeichnet (p.f in Bildpunkten) */
@@ -149,12 +176,14 @@ function solid(x0,y0,x1,y1){cx.setTransform(dpr,0,0,dpr,0,0);const up=Math.sqrt(
     for(let i=0;i<r.length;i++){const p=r[i],q=r[(i+1)%r.length],dx=(q[0]-p[0])*sg;if(dx>=0)continue;const f=.72+.2*Math.abs((q[1]-p[1])/(Math.hypot(q[0]-p[0],q[1]-p[1])||1));
       cx.fillStyle=mix(col.wall,q[1]*sg>p[1]*sg?f:f+.14);cx.beginPath();cx.moveTo(...p);cx.lineTo(...q);cx.lineTo(q[0],q[1]-H0);cx.lineTo(p[0],p[1]-H0);cx.fill()}
     cx.beginPath();for(const o of rs){o.forEach((p,i)=>i?cx.lineTo(p[0],p[1]-H0):cx.moveTo(p[0],p[1]-H0));cx.closePath()}cx.fillStyle=col.bld;cx.fill('evenodd');cx.strokeStyle=col.wall;cx.stroke()}}
+const dark=()=>parseInt(col.card?.slice(1,3),16)<90;
 let raf=0;const draw=()=>{raf||=requestAnimationFrame(paint)};
 function paint(){raf=0;if(!W)return;clampCam();const z=cam.z;
-  cx.setTransform(dpr,0,0,dpr,0,0);cx.fillStyle=col.sea;cx.fillRect(0,0,W,H);
+  cx.setTransform(dpr,0,0,dpr,0,0);const own=pk&&pkOn;cx.fillStyle=own&&pk.meer||col.sea;cx.fillRect(0,0,W,H);
   if(layers){const t=dpr*z;const c=Math.cos(cam.r),s=Math.sin(cam.r),k=cam.t;cx.setTransform(t*c,t*s*k,-t*s,t*c*k,dpr*(W/2-(cam.x*c-cam.y*s)*z),dpr*(H/2-(cam.x*s+cam.y*c)*z*k));
     const q=[un(0,0),un(W,0),un(0,H+(k<1?160:0)),un(W,H+(k<1?160:0))],x0=Math.min(...q.map(v=>v[0])),x1=Math.max(...q.map(v=>v[0])),y0=Math.min(...q.map(v=>v[1])),y1=Math.max(...q.map(v=>v[1]));
     const each=(name,fn)=>{for(const g of layers[name]||[])if(g.b[0]<x1&&g.b[2]>x0&&g.b[1]<y1&&g.b[3]>y0)fn(g.p)};
+    if(own){ground(x0,y0,x1,y1);if(k<1&&z>=6)solid(x0,y0,x1,y1)}else{
     cx.fillStyle=col.shallow;each('shallow',p=>cx.fill(p,'evenodd'));
     cx.strokeStyle=col.edge;cx.lineWidth=1.6/z;cx.lineJoin='round';cx.fillStyle=col.land;each('land',p=>{cx.stroke(p);cx.fill(p,'evenodd')});
     for(const n of['urban','park','sand']){cx.fillStyle=col[n];each(n,p=>cx.fill(p,'evenodd'))}
@@ -166,6 +195,7 @@ function paint(){raf=0;if(!W)return;clampCam();const z=cam.z;
     if(z>2.5){cx.setLineDash([6/z,4/z]);cx.lineCap='butt';rd('rail',col.rail,1.6);cx.setLineDash([]);cx.lineCap='round'}
     rd('highway',col.hwy,z>3.2?2.8*g:1.3);
     if(z>4){if(k===1||z<6){cx.fillStyle=col.bld;cx.strokeStyle=col.wall;cx.lineWidth=.8/z;each('building',p=>{cx.fill(p,'evenodd');cx.stroke(p)})}else solid(x0,y0,x1,y1)}}
+    if(own&&dark()){cx.setTransform(dpr,0,0,dpr,0,0);cx.fillStyle='rgba(8,12,20,.42)';cx.fillRect(0,0,W,H)}}
   cx.setTransform(dpr,0,0,dpr,0,0);
   const big=z>4.5,r=big?11:Math.min(5.5,2.6+z*.7);let hid=0;
   const drawP=(p,R,on)=>{const[x,y]=px(p);if(x<-20||y<-20||x>W+20||y>H+20)return;const f=found.has(p.i);cx.globalAlpha=f&&!on?.5:1;cx.beginPath();cx.arc(x,y,R,0,7);cx.fillStyle=K[p.k][1];cx.fill();cx.lineWidth=on?3:R>8?2:1;cx.strokeStyle=on?col.lab:'#fff';if(p.k==='mission'&&!p.g&&R>8)cx.setLineDash([4,3]);cx.stroke();cx.setLineDash([]);
@@ -250,12 +280,14 @@ addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('ps').hidden)psClose()
 const host=document.documentElement.dataset.theme;function theme(t){ls.s('theme',t);const d=t==='auto'?host:t;d?document.documentElement.dataset.theme=d:delete document.documentElement.dataset.theme;$('th').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===t));css()}
 $('th').onclick=e=>{const t=e.target.dataset.t;if(t)theme(t)};
 const mo=new MutationObserver(css);mo.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});matchMedia('(prefers-color-scheme: dark)').addEventListener('change',css);
-const part={};async function get(f,size){const r=await fetch(f);if(!r.ok)throw 0;const rd=r.body?.getReader();if(!rd)return r.json();const c=[];let n=0;for(;;){const{done,value}=await rd.read();if(done)break;c.push(value);n+=value.length;part[f]=n;const s=Object.values(part).reduce((a,b)=>a+b,0);$('lb').style.width=Math.min(100,s/2478e3*100)+'%'}return JSON.parse(await new Blob(c).text())}
+/* ?v=… der Seite gilt auch für die Daten, damit Seite, Code und Daten immer zusammenpassen */
+const VER=document.querySelector('script[src^="app.js"]')?.getAttribute('src').slice(6)||'';
+const part={};async function get(f,size){const r=await fetch(f+VER);if(!r.ok)throw 0;const rd=r.body?.getReader();if(!rd)return r.json();const c=[];let n=0;for(;;){const{done,value}=await rd.read();if(done)break;c.push(value);n+=value.length;part[f]=n;const s=Object.values(part).reduce((a,b)=>a+b,0);$('lb').style.width=Math.min(100,s/2478e3*100)+'%'}return JSON.parse(await new Blob(c).text())}
 async function load(){try{
-  const[m,f]=await Promise.all([get('karte.json'),get('fundorte.json'),fetch('inhalt.json').then(r=>r.json()).then(c=>C=c)]);const L={};add(L,m);
-  layers=L;P=f.filter(p=>K[p.k]);P.push(...starts());index();$('load').hidden=true;refresh();connect();boot();
-  fetch('orte.json').then(r=>r.json()).then(o=>{P=P.concat(o.filter(p=>K[p.k]));index();refresh()}).catch(()=>say('Orte und Dienste konnten nicht geladen werden'));
-  fetch('detail.json').then(r=>r.json()).then(d=>{add(L,d);draw()}).catch(()=>{});
+  const[m,f]=await Promise.all([get('karte.json'),get('fundorte.json'),fetch('inhalt.json'+VER).then(r=>r.json()).then(c=>C=c)]);const L={};add(L,m);
+  window.geladen=true;try{sessionStorage.removeItem('neu')}catch{}layers=L;P=f.filter(p=>K[p.k]);P.push(...starts());index();$('load').hidden=true;refresh();connect();boot();loadPack();
+  fetch('orte.json'+VER).then(r=>r.json()).then(o=>{P=P.concat(o.filter(p=>K[p.k]));index();refresh()}).catch(()=>say('Orte und Dienste konnten nicht geladen werden'));
+  fetch('detail.json'+VER).then(r=>r.json()).then(d=>{add(L,d);draw()}).catch(()=>{});
  }catch(e){$('load').innerHTML='<b>Karte konnte nicht geladen werden</b><p class="sub">Prüfe die Verbindung.</p><button class="btn p" id="rt">Nochmals versuchen</button>';$('rt').onclick=()=>location.reload()}}
 function add(L,m){for(const r of m){if(r.t==='shield'){shields.push(r);continue}if(r.t==='label'){labels.push(r);continue}if(r.t==='poi'){pois.push(r);continue}const p=new Path2D(),b=[1e9,1e9,-1e9,-1e9],line=/street|minor|main|highway|rail|weg|L$/.test(r.t);
     for(const g of r.g){for(let i=0;i<g.length;i+=2){const x=g[i],y=g[i+1];i?p.lineTo(x,y):p.moveTo(x,y);if(x<b[0])b[0]=x;if(y<b[1])b[1]=y;if(x>b[2])b[2]=x;if(y>b[3])b[3]=y}if(!line)p.closePath()}(L[r.t]??=[]).push(r.h?{p,b,g:r.g,h:r.h}:{p,b})}}
