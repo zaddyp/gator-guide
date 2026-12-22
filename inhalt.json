@@ -1364,13 +1364,118 @@
     "Leg für jedes Kapitel einen neuen Speicherplatz an. Es gibt 15, und abgeschlossene Missionen lassen sich nicht wiederholen.",
     "Deponiere Bargeld unter dem Boden in Jasons Schlafzimmer, nach Buck Me an jedem Automaten. Wer stirbt oder verhaftet wird, verliert das Geld in der Tasche.",
     "Schau regelmässig in den Briefkasten vor Jasons Haus. Dort landet ein Teil deines Lohns.",
-    "Drück beide Sticks gleichzeitig für den Fokus. Er hebt Bargeld, Beute und Hinweise hervor.",
-    "Hol die Waffe ins Holster (L1), bevor du unter Leute gehst."
+    "Drück {L3} und {R3} gleichzeitig für den Fokus. Er hebt Bargeld, Beute und Hinweise hervor.",
+    "Hol die Waffe ins Holster ({L1}), bevor du unter Leute gehst."
    ],
    "q": [
     "https://outputlag.com/guides/gta-6-beginner-tips/"
    ],
-   "k": []
+   "k": [],
+   "y": [
+    "save",
+    "layers",
+    "piggy-bank",
+    "mail",
+    "scan-eye",
+    "shield"
+   ]
+  },
+  {
+   "i": "symbole",
+   "t": "Symbole auf dem Bildschirm",
+   "g": "Anfang",
+   "k": [],
+   "s": [],
+   "q": [
+    "https://gameriv.com/every-gta-6-icon-explained/"
+   ],
+   "l": [
+    {
+     "t": "Deine Figur",
+     "r": [
+      [
+       "heart#e0528f",
+       "Rosa Herz",
+       "Gesundheit. Bonusleben steht hinter dem weissen Strich."
+      ],
+      [
+       "zap#19a7a0",
+       "Türkiser Blitz",
+       "Ausdauer. Sinkt beim Rennen, Schwimmen und Velofahren."
+      ],
+      [
+       "eye#8a5bd0",
+       "Violettes Auge",
+       "Fokus. Verlangsamt Kämpfe und zeigt Hinweise."
+      ]
+     ]
+    },
+    {
+     "t": "Ruf und Treffer",
+     "r": [
+      [
+       "smile#8a8f94",
+       "Lächelndes Gesicht",
+       "Dein Verhalten kommt gut an."
+      ],
+      [
+       "meh#8a8f94",
+       "Neutrales Gesicht",
+       "Weder gut noch schlecht."
+      ],
+      [
+       "frown#4a4f54",
+       "Wütendes Gesicht",
+       "Dein Verhalten fällt negativ auf."
+      ],
+      [
+       "x#8a8f94",
+       "Weisses Kreuz",
+       "Treffer."
+      ],
+      [
+       "x#c99700",
+       "Gelbes Kreuz",
+       "Gegner ausser Gefecht, aber am Leben."
+      ],
+      [
+       "x#c8323c",
+       "Rotes Kreuz",
+       "Gegner tot."
+      ]
+     ]
+    },
+    {
+     "t": "Tasten auf der PS5",
+     "r": [
+      [
+       "{L1}{R1}",
+       "Schultertasten",
+       "Reiter in Menüs wechseln."
+      ],
+      [
+       "{X}",
+       "Kreuz",
+       "Auswählen."
+      ],
+      [
+       "{O}",
+       "Kreis",
+       "Zurück."
+      ],
+      [
+       "{L3}{R3}",
+       "Beide Sticks drücken",
+       "Fokus."
+      ],
+      [
+       "{up}",
+       "Steuerkreuz oben",
+       "Handy mit WAiNK öffnen."
+      ]
+     ]
+    }
+   ]
   },
   {
    "i": "kap1",
@@ -1389,6 +1494,13 @@
    ],
    "k": [
     "meditation"
+   ],
+   "y": [
+    "save",
+    "moon",
+    "wine",
+    "hourglass",
+    "wallet-cards"
    ]
   },
   {
@@ -1407,25 +1519,122 @@
    ],
    "k": [
     "treasure"
+   ],
+   "y": [
+    "anchor",
+    "ship",
+    "warehouse",
+    "car",
+    "piggy-bank"
    ]
   },
   {
    "i": "polizei",
-   "t": "Polizei abschütteln",
+   "t": "Fahndungssterne und Polizei abschütteln",
    "g": "Fahndung",
    "s": [
-    "Hohler Stern: Eine Tat wurde gemeldet, aber niemand kennt dich. Geh einfach weg.",
-    "Weisser Stern: Du wirst verfolgt. Blinkt er, suchen sie deine letzte Position.",
-    "Roter Stern: Du bist entkommen, aber das Gebiet bleibt heiss. Meide es.",
     "Die roten Symbole zeigen, was die Polizei weiss: Waffe, Aussehen, Kleidung, Begleitung, Kamera, Fahrzeug. Ändere genau das.",
     "Halte Ersatzkleidung im Kofferraum bereit, wechsle das Auto und trennt euch zu zweit.",
     "Ab drei Sternen ist Flucht zu Fuss durch Gassen oft besser als im Auto."
    ],
    "q": [
     "https://beebom.com/gta-6-wanted-system-explained/",
-    "https://www.gamespot.com/articles/gta-6-tips-everything-i-wish-i-knew-before-i-started-playing/"
+    "https://www.gamespot.com/articles/gta-6-tips-everything-i-wish-i-knew-before-i-started-playing/",
+    "https://gameriv.com/every-gta-6-icon-explained/"
    ],
-   "k": []
+   "k": [],
+   "y": [
+    "scan-eye",
+    "shirt",
+    "navigation"
+   ],
+   "l": [
+    {
+     "t": "Sterne lesen",
+     "r": [
+      [
+       "star:hohl",
+       "Hohler Stern",
+       "Eine Tat ist gemeldet, aber niemand weiss, dass du es warst."
+      ],
+      [
+       "star:weiss",
+       "Weisser Stern",
+       "Die Polizei kennt deinen Standort und verfolgt dich."
+      ],
+      [
+       "star:blink",
+       "Blinkender Stern",
+       "Der Sichtkontakt ist weg. Sie suchen deine letzte Position ab."
+      ],
+      [
+       "star:rot",
+       "Roter Stern",
+       "Du bist entkommen, aber das Gebiet bleibt heiss."
+      ]
+     ]
+    },
+    {
+     "t": "Was die Polizei über dich weiss",
+     "r": [
+      [
+       "crosshair!",
+       "Waffe",
+       "Bei der Tat wurde eine Waffe gesehen. Steck sie weg."
+      ],
+      [
+       "user!",
+       "Aussehen",
+       "Es gibt eine Personenbeschreibung. Verändere dich, etwa beim Coiffeur."
+      ],
+      [
+       "shirt!",
+       "Kleidung",
+       "Dein Outfit ist bekannt. Zieh dich um."
+      ],
+      [
+       "users!",
+       "Begleitung",
+       "Gesucht wird ein Duo. Trennt euch."
+      ],
+      [
+       "cctv!",
+       "Kamera",
+       "Es gibt Aufnahmen von dir."
+      ],
+      [
+       "car!",
+       "Fahrzeug",
+       "Dein Auto ist bekannt. Wechsle es oder lackier es um."
+      ]
+     ]
+    },
+    {
+     "t": "Fahndungsstufen",
+     "r": [
+      [
+       "stufe:1",
+       "",
+       "Leicht abzuschütteln."
+      ],
+      [
+       "stufe:3",
+       "",
+       "Ab hier wird es im Auto sehr schwierig. Steig aus und flieh zu Fuss."
+      ],
+      [
+       "stufe:4",
+       "",
+       "So viele Sterne löst ein Banktresor mindestens aus. Auf höheren Stufen kommen Hunde und Nagelbänder dazu."
+      ],
+      [
+       "stufe:6",
+       "",
+       "Das ganze Spielgebiet gilt als heiss."
+      ]
+     ]
+    }
+   ]
   },
   {
    "i": "raub",
@@ -1443,7 +1652,15 @@
     "https://www.gamespot.com/articles/gta-6-tips-everything-i-wish-i-knew-before-i-started-playing/",
     "https://outputlag.com/guides/gta-6-beginner-tips/"
    ],
-   "k": []
+   "k": [],
+   "y": [
+    "map",
+    "bell-off",
+    "key-round",
+    "scan-eye",
+    "clock",
+    "users"
+   ]
   },
   {
    "i": "beute",
@@ -1459,7 +1676,14 @@
    "q": [
     "https://www.gamespot.com/articles/gta-6-tips-everything-i-wish-i-knew-before-i-started-playing/"
    ],
-   "k": []
+   "k": [],
+   "y": [
+    "gem",
+    "hand-coins",
+    "briefcase",
+    "users",
+    "skull"
+   ]
   },
   {
    "i": "autos",
@@ -1479,6 +1703,14 @@
    ],
    "k": [
     "vehicle"
+   ],
+   "y": [
+    "scan-line",
+    "lock-open",
+    "wrench",
+    "siren",
+    "smartphone",
+    "wrench"
    ]
   },
   {
@@ -1498,6 +1730,13 @@
    ],
    "k": [
     "hoop"
+   ],
+   "y": [
+    "dumbbell",
+    "timer",
+    "clock",
+    "users",
+    "bed"
    ]
   },
   {
@@ -1509,12 +1748,19 @@
     "Bestell ein RydeMe und überspring die Fahrt für 100 $ Aufpreis.",
     "Busse und Züge verbinden feste Haltestellen im ganzen Staat.",
     "Am billigsten ist der Wechsel zur anderen Figur.",
-    "Autopilot: Ziel markieren, Steuerkreuz nach unten halten, Kinokamera starten und Kreis halten."
+    "Autopilot: Ziel markieren, {down} halten, Kinokamera starten und {O} halten."
    ],
    "q": [
     "https://www.gamespot.com/articles/gta-6-tips-everything-i-wish-i-knew-before-i-started-playing/"
    ],
-   "k": []
+   "k": [],
+   "y": [
+    "map",
+    "smartphone",
+    "bus",
+    "repeat",
+    "navigation"
+   ]
   },
   {
    "i": "medi",
@@ -1555,6 +1801,13 @@
    ],
    "k": [
     "mural"
+   ],
+   "y": [
+    "camera",
+    "camera",
+    "camera",
+    "camera",
+    "train-front"
    ]
   },
   {
@@ -1575,6 +1828,13 @@
    "k": [
     "card",
     "bridge"
+   ],
+   "y": [
+    "flag",
+    "wallet-cards",
+    "plane",
+    "scan-line",
+    "list-checks"
    ]
   }
  ],
@@ -1597,5 +1857,106 @@
   "Los Santos Corkers": 24,
   "Los Santos Panic": 24,
   "Los Santos Pounders": 24
+ },
+ "ps5": {
+  "vor": [
+   [
+    12,
+    "Story Recap",
+    "Jeden Kapitel-Reiter",
+    "Erledigte Missionen"
+   ],
+   [
+    6,
+    "Collections",
+    "Alle drei Reiter: Sammelkarten, WAiNK-Orte und Entdeckungen. Bei den Karten durch alle 18 Sets blättern",
+    "Kartensets, WAiNK, Flamingos, Zeitschriften, Unterwasserfunde"
+   ],
+   [
+    7,
+    "Activities",
+    "Jeden Reiter, bei Zählern auch den geöffneten Eintrag",
+    "Rennen, Schiessstände, Drohnen, Stunts, Spiele und Sport"
+   ],
+   [
+    10,
+    "Robberies",
+    "Die Übersicht mit allen Zielen",
+    "Banken, Payday Loans, Smash ’n’ Grabs, Läden, Tresore"
+   ],
+   [
+    9,
+    "Gangs",
+    "Alle neun Gangs",
+    "Gangaktionen"
+   ],
+   [
+    11,
+    "Challenges",
+    "Alle acht Reiter",
+    "Herausforderungen"
+   ],
+   [
+    2,
+    "Vehicles",
+    "Jeden Reiter mit Zähler",
+    "Gescannte Fahrzeuge"
+   ],
+   [
+    3,
+    "Weapons",
+    "Jeden Reiter mit Zähler",
+    "Waffen"
+   ],
+   [
+    4,
+    "Animals",
+    "Jeden Reiter mit Zähler. Die Karte kann auch an fünfter Stelle liegen",
+    "Untersuchte Tiere"
+   ],
+   [
+    8,
+    "Contacts",
+    "Den Eintrag von Bret",
+    "Zieldecks"
+   ],
+   [
+    0,
+    "Trophäenliste",
+    "PS-Taste, Trophäen, das Spiel öffnen und die ganze Liste durchscrollen",
+    "Erreichte Trophäen"
+   ]
+  ],
+  "nach": [
+   [
+    1,
+    "Stats, dann 100% Completion",
+    "Die ganze Liste mit 35 Zeilen, meist zwei bis drei Bilder",
+    "Alle 35 Vorgaben auf einmal"
+   ],
+   [
+    12,
+    "Story Recap",
+    "Jeden Kapitel-Reiter",
+    "Erledigte Missionen"
+   ],
+   [
+    6,
+    "Collections",
+    "Den Reiter mit den Sammelkarten, alle 18 Sets",
+    "Stand pro Kartenset"
+   ],
+   [
+    0,
+    "Trophäenliste",
+    "PS-Taste, Trophäen, das Spiel öffnen und die ganze Liste durchscrollen",
+    "Erreichte Trophäen"
+   ]
+  ],
+  "q": [
+   "https://allthings.how/gta-6-progress-menu-stats-100-completion/",
+   "https://etalongame.com/en/gta-6-progress-menu/",
+   "https://gameta.gg/gta6/guides/progress-menu/"
+  ]
  }
 }
