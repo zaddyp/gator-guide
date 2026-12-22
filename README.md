@@ -8,9 +8,13 @@ Die App besteht aus statischen Dateien ohne Build-Schritt und läuft direkt auf 
 
 Seite https://zaddyp.github.io/gator-guide/ im Browser öffnen und der Anleitung in der Einführung oder unter «Mehr» folgen. Es gibt Schritte für iPhone, iPad, Android, Windows, Mac, Linux und Chromebook. Installiert läuft die App auch ohne Internet.
 
+## Begleiter
+
+Neben dem Spiel zeigt die App die nächste Mission, offene Funde rund um eine selbst gesetzte Position und Vorschläge nach verfügbarer Zeit. Dazu kommen Sitzungen, Merkzettel, eigene Fotos (nur auf dem Gerät) und Abzeichen. Versionsverlauf, Neuigkeiten, Tutorial und Anleitung stehen in `neues.js`. Bei jeder neuen Version dort `VERLAUF` ergänzen und in `index.html` und `sw.js` die Nummer erhöhen.
+
 ## Eigene Kartendatei
 
-Unter «Mehr» lässt sich eine eigene Kartendatei laden. Sie bleibt auf dem Gerät und gehört nicht in dieses Verzeichnis. Format: ZIP ohne Kompression mit `karte.json` (`{"app":"gator-guide","art":"karte","v":1,"name":"…","min":3,"max":6,"meer":"#2f90b0"}`) und Kacheln `z/x/y.jpg`. Eine Kachel deckt 256/2^z Karteneinheiten ab, eine Einheit sind 32 Meter. Freiwillig dazu `gebaeude.json` für die 3D-Ansicht: `[[Höhe, [x,y,x,y,…], [Loch …]], …]`, alles in Karteneinheiten.
+Unter «Mehr» lässt sich eine eigene Kartendatei laden. Sie bleibt auf dem Gerät und gehört nicht in dieses Verzeichnis. Format: ZIP ohne Kompression mit `karte.json` (`{"app":"gator-guide","art":"karte","v":1,"name":"…","min":3,"max":6,"meer":"#2f90b0"}`) und Kacheln `z/x/y.jpg`. Eine Kachel deckt 256/2^z Karteneinheiten ab, eine Einheit sind 32 Meter. Freiwillig dazu `bauten.json` für die 3D-Ansicht: `{"v":2,"haus":[[Höhe, Stil, Farbe, [x,y,…], [Loch …]], …],"bahn":[[[x,y,…]], …],"pfeiler":[[x,y,…], …],"baum":[[Palmen x,y,…],[Laubbäume x,y,…]]}`, alles in Karteneinheiten. Stil ist `g` (Glas), `s` (Stein), `w` (Weiss), `d` (Art déco) oder leer.
 
 ## Daten
 

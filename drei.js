@@ -32,6 +32,7 @@ void main(){if(schatten>.5){o=vec4(0.,0.,0.,nacht>.5?.38:.24);return;}
   float an=step(nacht>.5?.52:1.1,r);licht=mix(vec3(1.,.78,.42),vec3(.62,.86,1.),step(.86,h(i.yx+3.)))*fenster*1.05;licht=mix(vec3(1.,.8,.5)*mittel*.34,licht*an,fein);if(nacht<.5)licht=vec3(0.);
   if(art>.5&&art<1.5&&nacht>.5)licht+=smoothstep(.45,.49,abs(fract(vW.y/9.9)-.5))*mix(vec3(1.,.2,.65),vec3(.1,.85,1.),h(floor(vC.xy*57.)))*.8*fein;
   c*=.72+.28*smoothstep(0.,5.,vW.y);
+ }else if(art>5.5&&art<8.){c*=.9;
  }else if(art<5.){ /* Flachdach, mit Zeichnung der eigenen Kartendatei falls geladen */
   if(mitBoden>.5){vec3 t=texture(tex,(vP-boden.xy)/boden.z).rgb;float l=dot(t,vec3(.3,.5,.2))/.68;c*=clamp(.35+l*.72,.4,1.35);}
   else{vec2 g=vP*32./7.;float r=h(floor(g)+floor(vC.xy*77.));vec2 f=abs(fract(g)-.5);float kl=step(.86,r)*step(max(f.x,f.y),.24);c*=1.-.22*kl*(1.-smoothstep(.3,.8,fwidth(g.x)));}
@@ -59,7 +60,9 @@ function programm(v,f){const p=gl.createProgram();for(const[t,s]of[[gl.VERTEX_SH
   gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p));U[p.id=v===GLSL_BAUM?'b':'w']=new Proxy({},{get:(o,k)=>o[k]??=gl.getUniformLocation(p,k)});return p}
 function puffer(d,n){const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(d),gl.STATIC_DRAW);let o=0;const s=n.reduce((a,[,k])=>a+k,0)*4;for(const[i,k]of n){gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,k,gl.FLOAT,false,s,o);o+=k*4}return b}
 /* Gebäude: Stil nach Lage und Grösse */
-function stil(x,y,fl,h,r){const w=(a,i)=>F.rgb[a][Math.floor(zufall(x+i,y)*F.rgb[a].length)];
+function stil(x,y,fl,h,r,b){const w=(a,i)=>F.rgb[a][Math.floor(zufall(x+i,y)*F.rgb[a].length)];
+  if(b.s==='b')return[6,hex('#d3d0c8'),hex('#c3c6c6')];
+  if(b.c)return[b.s==='g'?2:b.s==='d'?1:0,hex(b.c),b.s==='g'?w('stadt',2):hex(b.c)];
   if(h>42)return[r<.6?2:1,r<.6?w('glas',0):w('stadt',0),w('stadt',5)];
   if(x>540&&y>420&&y<540)return[1,w('deko',0),w('stadt',3)];
   if(fl<420&&h<11)return[0,w('land',0),w('ziegel',2),1];
@@ -67,15 +70,15 @@ function stil(x,y,fl,h,r){const w=(a,i)=>F.rgb[a][Math.floor(zufall(x+i,y)*F.rgb
   return[0,w(x>430&&y<600?'stadt':'land',0),w('stadt',7)]}
 function bauen(L,haus){const T=32,K=new Map(),H=[];
   const kachel=(x,y)=>{const i=Math.floor(x/T)+'_'+Math.floor(y/T);let k=K.get(i);if(!k)K.set(i,k={v:[],b:[1e9,1e9,-1e9,-1e9],h:0});return k};
-  for(const b of haus){const g=b.g[0],m=g.length/2;let a=0;for(let i=0;i<m;i++){const j=(i+1)%m;a+=g[2*i]*g[2*j+1]-g[2*j]*g[2*i+1]}a/=2;const fl=Math.abs(a)*1024,x=(b.b[0]+b.b[2])/2,y=(b.b[1]+b.b[3])/2,h=b.h,hm=h*32,[art,c,d,sp]=stil(x,y,fl,hm,zufall(x,y)),k=kachel(x,y),V=k.v;
+  for(const b of haus){const g=b.g[0],m=g.length/2;let a=0;for(let i=0;i<m;i++){const j=(i+1)%m;a+=g[2*i]*g[2*j+1]-g[2*j]*g[2*i+1]}a/=2;const fl=Math.abs(a)*1024,x=(b.b[0]+b.b[2])/2,y=(b.b[1]+b.b[3])/2,h=b.h,hm=h*32,[art,c,d,sp]=stil(x,y,fl,hm,zufall(x,y),b),z0=b.z||0,k=kachel(x,y),V=k.v;
     k.b=[Math.min(k.b[0],b.b[0]),Math.min(k.b[1],b.b[1]),Math.max(k.b[2],b.b[2]),Math.max(k.b[3],b.b[3])];k.h=Math.max(k.h,h*1.2);
     const mauer=(r,z0,z1,s)=>{let w=0;const n=r.length/2;for(let i=0;i<n;i++){const j=(i+1)%n,x0=r[2*i],y0=r[2*i+1],x1=r[2*j],y1=r[2*j+1],l=Math.hypot(x1-x0,y1-y0);if(!l)continue;const nx=(y1-y0)/l*s,ny=-(x1-x0)/l*s,e=w+l*32,p=(X,Y,Z,u)=>V.push(X,Y,Z,nx,ny,0,...c,u,Z*32,hm,art);p(x0,y0,z0,w);p(x1,y1,z0,e);p(x1,y1,z1,e);p(x0,y0,z0,w);p(x1,y1,z1,e);p(x0,y0,z1,w);w=e}};
     const dach=(rs,z)=>{const f=[],lo=[];for(const r of rs){if(f.length)lo.push(f.length/2);for(const q of r)f.push(q)}for(const i of earcut(f,lo.length?lo:null))V.push(f[2*i],f[2*i+1],z,0,0,1,...d,0,0,0,4)};
-    const s=Math.sign(a);b.g.forEach((r,i)=>{let q=s;if(i){let z=0;for(let j=0,n=r.length/2;j<n;j++){const o=(j+1)%n;z+=r[2*j]*r[2*o+1]-r[2*o]*r[2*j+1]}q=-Math.sign(z)}mauer(r,0,h,q)});
+    const s=Math.sign(a);b.g.forEach((r,i)=>{let q=s;if(i){let z=0;for(let j=0,n=r.length/2;j<n;j++){const o=(j+1)%n;z+=r[2*j]*r[2*o+1]-r[2*o]*r[2*j+1]}q=-Math.sign(z)}mauer(r,z0,h,q)});
     if(sp&&m<9&&b.g.length===1){/* kleines Haus: Walmdach */
       let sx=0,sy=0;for(let i=0;i<m;i++){sx+=g[2*i];sy+=g[2*i+1]}sx/=m;sy/=m;const z=h+Math.min(.09,Math.sqrt(Math.abs(a))*.16);k.h=Math.max(k.h,z);
       for(let i=0;i<m;i++){const j=(i+1)%m,A=[g[2*i],g[2*i+1],h],B=[g[2*j],g[2*j+1],h],C=[sx,sy,z],u=B.map((v,q)=>v-A[q]),w=C.map((v,q)=>v-A[q]);let n=[u[1]*w[2]-u[2]*w[1],u[2]*w[0]-u[0]*w[2],u[0]*w[1]-u[1]*w[0]];const l=(Math.hypot(...n)||1)*(n[2]<0?-1:1);n=n.map(v=>v/l);for(const P of[A,B,C])V.push(...P,...n,...d,0,0,0,5)}
-    }else{dach(b.g,h);if(hm>42&&m<40&&Math.abs(a)>.12){/* zurückversetztes Technikgeschoss */const t=[];for(let i=0;i<m;i++)t.push(x+(g[2*i]-x)*.5,y+(g[2*i+1]-y)*.5);mauer(t,h,h+.13,s);dach([t],h+.13);k.h=Math.max(k.h,h+.13)}}
+    }else{dach(b.g,h);if(hm>42&&!b.c&&m<14&&Math.abs(a)>.12){/* zurückversetztes Technikgeschoss */const t=[];for(let i=0;i<m;i++)t.push(x+(g[2*i]-x)*.5,y+(g[2*i+1]-y)*.5);mauer(t,h,h+.13,s);dach([t],h+.13);k.h=Math.max(k.h,h+.13)}}
   }
   for(const k of K.values()){const o=gl.createVertexArray();gl.bindVertexArray(o);k.f=[puffer(k.v,[[0,3],[1,3],[2,3],[3,4]])];k.o=o;k.n=k.v.length/13;delete k.v;H.push(k)}
   return H}
@@ -90,9 +93,10 @@ function pflanzen(L,haus){const belegt=new Set(),z=(x,y)=>Math.floor(x/.22)*8192
   const innen=(x,y,rs)=>{let c=false;for(const r of rs)for(let i=0,j=r.length-2;i<r.length;j=i,i+=2)if(r[i+1]>y!==r[j+1]>y&&x<(r[j]-r[i])*(y-r[i+1])/(r[j+1]-r[i+1])+r[i])c=!c;return c};
   for(const b of haus)for(let x=b.b[0];x<=b.b[2]+.2;x+=.2)for(let y=b.b[1];y<=b.b[3]+.2;y+=.2)if(innen(x,y,b.g))belegt.add(z(x,y));
   const K=new Map(),setz=(x,y,p)=>{const q=z(x,y);if(belegt.has(q))return;belegt.add(q);const i=Math.floor(x/32)+'_'+Math.floor(y/32);let k=K.get(i);if(!k)K.set(i,k={p:[],l:[],b:[1e9,1e9,-1e9,-1e9]});k[p?'p':'l'].push(x,y,(p?.26:.27)+zufall(x,y)*.13,zufall(y,x));k.b=[Math.min(k.b[0],x),Math.min(k.b[1],y),Math.max(k.b[2],x),Math.max(k.b[3],y)]};
+  if(haus.baum)haus.baum.forEach((a,i)=>{belegt.clear();for(let j=0;j<a.length;j+=2)setz(a[j],a[j+1],!i)});
   const golf=(L.golf||[]);
-  for(const e of L.park||[]){if(!e.g)continue;const fl=(e.b[2]-e.b[0])*(e.b[3]-e.b[1]),d=fl>600?1.5:fl>80?1:.62;for(let x=e.b[0];x<e.b[2];x+=d)for(let y=e.b[1];y<e.b[3];y+=d){const X=x+zufall(x,y)*d,Y=y+zufall(y,x+9)*d;if(innen(X,Y,e.g)&&!golf.some(o=>X>o.b[0]&&X<o.b[2]&&Y>o.b[1]&&Y<o.b[3]&&zufall(X,Y)<.8))setz(X,Y,Y>430&&zufall(X+4,Y)<.6)}}
-  for(const[n,g]of str){if(n==='highway')continue;let w=.4;for(let i=0;i+3<g.length;i+=2){const dx=g[i+2]-g[i],dy=g[i+3]-g[i+1],l=Math.hypot(dx,dy);if(!l)continue;for(;w<l;w+=.85){const x=g[i]+dx*w/l,y=g[i+1]+dy*w/l;if(zufall(x,y)<(x>540||y>660?.25:.55))continue;const s=(zufall(y,x)<.5?-1:1)*.3;setz(x-dy/l*s,y+dx/l*s,y>430&&(x>470||y>640))}w-=l}}
+  if(!haus.baum)for(const e of L.park||[]){if(!e.g)continue;const fl=(e.b[2]-e.b[0])*(e.b[3]-e.b[1]),d=fl>600?1.5:fl>80?1:.62;for(let x=e.b[0];x<e.b[2];x+=d)for(let y=e.b[1];y<e.b[3];y+=d){const X=x+zufall(x,y)*d,Y=y+zufall(y,x+9)*d;if(innen(X,Y,e.g)&&!golf.some(o=>X>o.b[0]&&X<o.b[2]&&Y>o.b[1]&&Y<o.b[3]&&zufall(X,Y)<.8))setz(X,Y,Y>430&&zufall(X+4,Y)<.6)}}
+  if(!haus.baum)for(const[n,g]of str){if(n==='highway')continue;let w=.4;for(let i=0;i+3<g.length;i+=2){const dx=g[i+2]-g[i],dy=g[i+3]-g[i+1],l=Math.hypot(dx,dy);if(!l)continue;for(;w<l;w+=.85){const x=g[i]+dx*w/l,y=g[i+1]+dy*w/l;if(zufall(x,y)<(x>540||y>660?.25:.55))continue;const s=(zufall(y,x)<.5?-1:1)*.3;setz(x-dy/l*s,y+dx/l*s,y>430&&(x>470||y>640))}w-=l}}
   const M=[1,0].map(p=>{const v=modell(p);return{v,n:v.length/9}}),out=[];
   for(const k of K.values())for(const[a,m]of[[k.p,M[0]],[k.l,M[1]]]){if(!a.length)continue;const o=gl.createVertexArray();gl.bindVertexArray(o);const f=[puffer(m.v,[[0,3],[1,3],[2,3]]),puffer(a,[[4,4]])];gl.vertexAttribDivisor(4,1);out.push({o,f,n:m.n,z:a.length/4,b:k.b})}
   return out}

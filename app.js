@@ -1,6 +1,6 @@
 {
 /* Ältere, zwischengespeicherte Seite mit neuem Code: Seite frisch holen und einmal neu starten */
-if(!document.getElementById('pkB')){let n=0;try{n=+sessionStorage.neu||0;sessionStorage.neu=n+1}catch{n=9}if(n<2)Promise.allSettled(['./','index.html'].map(f=>fetch(f,{cache:'reload'}))).then(()=>location.reload());throw Error('Seite veraltet')}
+if(!document.getElementById('bgl')){let n=0;try{n=+sessionStorage.neu||0;sessionStorage.neu=n+1}catch{n=9}if(n<2)Promise.allSettled(['./','index.html'].map(f=>fetch(f,{cache:'reload'}))).then(()=>location.reload());throw Error('Seite veraltet')}
 const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),nf=n=>n.toLocaleString('de-CH');
 // Schlüssel: [Name, Farbe, Symbol (24er-Raster), Gruppe, 100-%-Vorgabe]
 const K={
@@ -78,6 +78,8 @@ const X='<svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></sv
 const ls={g(k,d){try{return JSON.parse(localStorage.getItem('lk_'+k))??d}catch{return d}},s(k,v){try{localStorage.setItem('lk_'+k,JSON.stringify(v));return true}catch{return false}}};
 let P=[],byId=new Map(),found=new Set(ls.g('found',[])),own=ls.g('own',{}),pend=ls.g('pend',{});setTimeout(()=>{vids=ls.g('vids',{});stand=ls.g('stand',{})});
 let F=Object.assign({on:['flamingo','card','watch','mural','own'],st:'offen',a:'',v:'',s:''},ls.g('filter',{}));F.on=new Set(F.on);F.x=new Set(F.x||[]);/* F.x: abgewählte Unterarten als 'Kategorie|Art' */
+/* ich: eigene Position; fotos: Punkte mit eigenem Foto; aus: abgeschaltete Funktionen */
+let ich=ls.g('ich',null);const fotos=new Set(ls.g('fotos',[])),aus=new Set(ls.g('aus',[])),an=k=>!aus.has(k);
 let route=null,pois=[],shields=[],vis=[],sel=null,adding=false,view='karte',layers=null,roads=null,labels=[];
 const cv=$('cv'),cx=cv.getContext('2d');let W=0,H=0,dpr=1,cam={x:405,y:490,z:1,r:0,t:1},col={};
 const css=()=>{const s=getComputedStyle(document.documentElement);for(const k of['golf','green','bunker','runway','pier','weg','bld','wall','paved','case','rail','sea','shallow','land','sand','urban','park','road','hwy','edge','lab','halo','acc','card','ok'])col[k]=s.getPropertyValue('--'+k).trim();draw()};
@@ -110,7 +112,7 @@ async function connect(){if(!window.claude?.use)return status('web');status('war
     col0.onSnapshot(s=>{if(!s.metadata.fromCache){clearTimeout(tm);if(mode!=='fehler')status('konto')}apply(s)},()=>{clearTimeout(tm);col0=null;status('lokal')});
     Object.keys(pend).forEach(flush)
   }catch{status('lokal')}}
-function toggle(p){const v=found.has(p.i)?0:1;v?found.add(p.i):found.delete(p.i);push('f:'+p.i,{t:'f',k:p.k,i:p.i,v});refresh();say(v?p.k==='mission'?'Mission erledigt':'Als gefunden markiert':'Wieder offen')}
+function toggle(p){const v=found.has(p.i)?0:1;if(v&&an('folgt')&&ich)setIch(p.x,p.y,true);v?found.add(p.i):found.delete(p.i);push('f:'+p.i,{t:'f',k:p.k,i:p.i,v});refresh();if(v)abzNeu();say(v?p.k==='mission'?'Mission erledigt':'Als gefunden markiert':'Wieder offen')}
 
 /* ---- Filter ---- */
 function index(){byId=new Map(P.map(p=>[p.i,p]));for(const[i,o]of Object.entries(own))byId.set('own-'+i,{i:'own-'+i,k:'own',x:+o.x,y:+o.y,n:String(o.n||'Eigener Punkt'),d:String(o.d||'')});if(sel&&!byId.has(sel.i))sel=null}
@@ -149,15 +151,19 @@ $('fb').onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.da
 $('fb').onchange=e=>{const m={fa:'a',fv:'v',fs:'s'}[e.target.id];if(m){F[m]=e.target.value;if(m==='s'&&F.s)F.on.add('card');refresh()}};
 
 /* ---- Eigene Kartendatei ----
-   ZIP ohne Kompression: karte.json {app:'gator-guide',art:'karte',v:1,name,min,max,meer} und Kacheln z/x/y.jpg, dazu freiwillig gebaeude.json.
+   ZIP ohne Kompression: karte.json {app:'gator-guide',art:'karte',v:1,name,min,max,meer} und Kacheln z/x/y.jpg, dazu freiwillig bauten.json.
    Eine Kachel deckt 256/2^z Karteneinheiten ab. Die Datei bleibt als Ganzes auf dem Gerät, Kacheln werden einzeln daraus gelesen. */
 let pk=null,pkOn=ls.g('pkOn',true);const tiles=new Map(),busy=new Set();
 async function readPack(f){const tail=Math.min(f.size,65557),e=new DataView(await f.slice(f.size-tail).arrayBuffer());let o=tail-22;while(o>=0&&e.getUint32(o,true)!==0x06054b50)o--;if(o<0)throw 0;
   const at=e.getUint32(o+16,true),n=e.getUint16(o+10,true),b=new DataView(await f.slice(at,at+e.getUint32(o+12,true)).arrayBuffer()),d=new TextDecoder(),ix=new Map();
   for(let i=0,p=0;i<n;i++){const nl=b.getUint16(p+28,true);if(b.getUint16(p+10,true)===0)ix.set(d.decode(new Uint8Array(b.buffer,p+46,nl)),[b.getUint32(p+42,true),b.getUint32(p+20,true)]);p+=46+nl+b.getUint16(p+30,true)+b.getUint16(p+32,true)}
   const k={f,ix},m=JSON.parse(await(await part1(k,'karte.json')).text());if(m.app!=='gator-guide'||m.art!=='karte'||!(m.min>=0&&m.max>=m.min&&m.max<=8))throw 0;
-  /* freiwillig: gebaeude.json mit [[Höhe, Umriss, Loch …], …] für die 3D-Ansicht */
-  let haus=null;if(ix.has('gebaeude.json'))try{haus=JSON.parse(await(await part1(k,'gebaeude.json')).text()).map(([h,...g])=>{const b=[1e9,1e9,-1e9,-1e9];for(let i=0;i<g[0].length;i+=2){b[0]=Math.min(b[0],g[0][i]);b[1]=Math.min(b[1],g[0][i+1]);b[2]=Math.max(b[2],g[0][i]);b[3]=Math.max(b[3],g[0][i+1])}return{g,b,h}})}catch{}
+  /* freiwillig für 3D: bauten.json {v:2,haus:[[Höhe,Stil,Farbe,Umriss,Loch …]],bahn:[[Umriss …]],pfeiler:[[x,y …]],baum:[[Palmen x,y …],[Laubbäume x,y …]]} oder älter gebaeude.json [[Höhe,Umriss …]] */
+  let haus=null;const kasten=g=>{const b=[1e9,1e9,-1e9,-1e9];for(let i=0;i<g[0].length;i+=2){b[0]=Math.min(b[0],g[0][i]);b[1]=Math.min(b[1],g[0][i+1]);b[2]=Math.max(b[2],g[0][i]);b[3]=Math.max(b[3],g[0][i+1])}return b},js=async n=>JSON.parse(await(await part1(k,n)).text());
+  try{if(ix.has('bauten.json')){const j=await js('bauten.json');haus=j.haus.map(([h,s,c,...g])=>({g,b:kasten(g),h,s,c}));
+      (j.bahn||[]).forEach(g=>haus.push({g,b:kasten(g),h:.27,z:.225,s:'b'}));
+      for(const p of(j.pfeiler||[]).flat().reduce((a,v,i)=>(i%2?a[a.length-1].push(v):a.push([v]),a),[])){const e=.035,g=[[p[0]-e,p[1]-e,p[0]+e,p[1]-e,p[0]+e,p[1]+e,p[0]-e,p[1]+e]];haus.push({g,b:kasten(g),h:.225,s:'b'})}if(j.baum)haus.baum=j.baum}
+    else if(ix.has('gebaeude.json'))haus=(await js('gebaeude.json')).map(([h,...g])=>({g,b:kasten(g),h}))}catch{haus=null}
   return{...k,haus,min:m.min,max:m.max,name:String(m.name||'Detailkarte').slice(0,40),meer:/^#[0-9a-f]{6}$/i.test(m.meer)?m.meer:''}}
 async function part1({f,ix},n){const[o,s]=ix.get(n),h=new DataView(await f.slice(o,o+30).arrayBuffer()),a=o+30+h.getUint16(26,true)+h.getUint16(28,true);return f.slice(a,a+s,'image/jpeg')}
 function tile(n){const t=tiles.get(n);if(t){tiles.delete(n);tiles.set(n,t);return t}
@@ -230,20 +236,20 @@ function paint(){raf=0;if(!W)return;clampCam();const z=cam.z;
   if(z>2)for(const l of shields){const[x,y]=px(l);if(x<0||x>W||y<0||y>H)continue;cx.font='700 13px -apple-system,Segoe UI,Roboto,sans-serif';const w=cx.measureText(l.n).width+10;cx.fillStyle='#2b5aa0';cx.beginPath();cx.roundRect(x-w/2,y-9,w,18,5);cx.fill();cx.fillStyle='#fff';cx.textAlign='center';cx.fillText(l.n,x,y+4.5)}
   if(z>17){cx.textAlign='center';cx.lineJoin='round';cx.font='500 12px -apple-system,Segoe UI,Roboto,sans-serif';const used=[];for(const l of pois){const[x,y]=px(l);if(x<-40||x>W+40||y<0||y>H)continue;const w=cx.measureText(l.n).width/2+4;if(used.some(u=>Math.abs(u[0]-x)<u[2]+w&&Math.abs(u[1]-y)<17))continue;used.push([x,y,w]);cx.lineWidth=3;cx.strokeStyle=col.halo;cx.strokeText(l.n,x,y+24);cx.fillStyle=col.lab;cx.globalAlpha=.8;cx.fillText(l.n,x,y+24);cx.globalAlpha=1}}
   cx.textAlign='center';cx.lineJoin='round';for(const l of labels){const m=/^(Vice City|Port Gellhorn|Ambrosia|Key Lento)$/.test(l.n);if(l.q?z<3.2:!m&&z<1.4||z>9)continue;const[x,y]=px(l);if(x<-60||x>W+60)continue;cx.font=`600 ${m?16:l.q?14:13}px -apple-system,Segoe UI,Roboto,sans-serif`;cx.lineWidth=3.5;cx.strokeStyle=col.halo;cx.strokeText(l.n,x,y);cx.fillStyle=col.lab;cx.fillText(l.n,x,y)}
-  if(big){pins();nums()}if(sel)drawP(byId.get(sel.i)||sel,15,true)}
+  if(big){pins();nums()}if(ich){const[x,y]=pos(ich);cx.beginPath();cx.arc(x,y,19,0,7);cx.fillStyle='rgba(30,120,255,.22)';cx.fill();cx.beginPath();cx.arc(x,y,8.5,0,7);cx.fillStyle='#1e78ff';cx.fill();cx.lineWidth=3;cx.strokeStyle='#fff';cx.stroke()}if(sel)drawP(byId.get(sel.i)||sel,15,true)}
 const turn=(d,x=W/2,y=H/2)=>{const[a,b]=un(x,y);cam.r+=d;const[c,e]=un(x,y);cam.x+=a-c;cam.y+=b-e;draw()};const zoomAt=(f,x=W/2,y=H/2)=>{const[a,b]=un(x,y);cam.z*=f;clampCam();const[c,d]=un(x,y);cam.x+=a-c;cam.y+=b-d;draw()};
 const ro=new ResizeObserver(()=>{const w=cv.clientWidth,h=cv.clientHeight;if(!w||!h)return;const first=!W;W=w;H=h;dpr=Math.min(3,devicePixelRatio||1);cv.width=W*dpr;cv.height=H*dpr;if(first)fit();draw()});ro.observe(cv);
-const pt=new Map();let moved=0,start=null;
+const pt=new Map();let moved=0,start=null,lang=0;
 const xy=e=>{const r=cv.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
-cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);pt.set(e.pointerId,xy(e));if(pt.size===1)moved=0;else moved=99;$('res').hidden=true;$('q').blur()};
+cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);pt.set(e.pointerId,xy(e));if(pt.size===1){moved=0;clearTimeout(lang);const q=xy(e);lang=setTimeout(()=>{if(pt.size===1&&moved<=6&&!adding){moved=99;navigator.vibrate?.(12);hier(...un(...q))}},520)}else moved=99;$('res').hidden=true;$('q').blur()};cv.oncontextmenu=e=>e.preventDefault();
 cv.onpointermove=e=>{const o=pt.get(e.pointerId);if(!o)return;const n=xy(e);
   if(pt.size===1){moved+=Math.hypot(n[0]-o[0],n[1]-o[1]);if(moved>6)pan(n[0]-o[0],n[1]-o[1])}
   else if(pt.size===2){const q=[...pt.entries()].find(([i])=>i!==e.pointerId)[1],d0=Math.hypot(o[0]-q[0],o[1]-q[1])||1,d1=Math.hypot(n[0]-q[0],n[1]-q[1])||1,m0=[(o[0]+q[0])/2,(o[1]+q[1])/2],m1=[(n[0]+q[0])/2,(n[1]+q[1])/2];pan(m1[0]-m0[0],m1[1]-m0[1]);if(cam.t<1){const an=Math.atan2(n[1]-q[1],n[0]-q[0])-Math.atan2(o[1]-q[1],o[0]-q[0]);turn(Math.atan2(Math.sin(an),Math.cos(an)),m1[0],m1[1])}zoomAt(d1/d0,m1[0],m1[1])}
   pt.set(e.pointerId,n)};
-cv.onpointerup=e=>{const was=pt.size;pt.delete(e.pointerId);if(was===1&&moved<=6)tap(...xy(e))};cv.onpointercancel=e=>pt.delete(e.pointerId);
+cv.onpointerup=e=>{clearTimeout(lang);const was=pt.size;pt.delete(e.pointerId);if(was===1&&moved<=6)tap(...xy(e))};cv.onpointercancel=e=>{clearTimeout(lang);pt.delete(e.pointerId)};
 cv.addEventListener('wheel',e=>{e.preventDefault();zoomAt(Math.exp(-e.deltaY*(e.ctrlKey?.01:.0018)),...xy(e))},{passive:false});
 cv.onkeydown=e=>{const s=60/cam.z,k={ArrowLeft:[-s,0],ArrowRight:[s,0],ArrowUp:[0,-s],ArrowDown:[0,s]}[e.key];if(k){pan(-k[0]*cam.z,-k[1]*cam.z);e.preventDefault()}else if(e.key==='+')zoomAt(1.5);else if(e.key==='-')zoomAt(1/1.5)};
-function tap(x,y){if(adding){const[a,b]=un(x,y);setAdd(false);return form({x:+a.toFixed(2),y:+b.toFixed(2)})}
+function tap(x,y){if(adding){const[a,b]=un(x,y);if(adding==='ich'){setAdd(false);return setIch(a,b)}setAdd(false);return form({x:+a.toFixed(2),y:+b.toFixed(2)})}
   let b=null,d=24;for(const p of vis){const[a,c]=px(p),q=Math.hypot(a-x,c-y);if(q<d){d=q;b=p}}b?pick(b):close()}
 $('zi').onclick=()=>zoomAt(1.7);$('zo').onclick=()=>zoomAt(1/1.7);$('zf').onclick=fit;
 $('d3').onclick=()=>{const on=cam.t===1;cam.t=on?.6:1;cam.r=on?-.35:0;if(on&&cam.z<7){cam.z=11;if(sel){cam.x=sel.x;cam.y=sel.y}else{const d=labels.find(l=>l.n==='Downtown');if(d){cam.x=d.x;cam.y=d.y}}}$('d3').setAttribute('aria-pressed',on);$('rot').hidden=$('tilt').hidden=!on;draw();if(on)say('Mit zwei Fingern drehen')};$('rot').onclick=()=>turn(Math.PI/4);$('tilt').onclick=()=>{cam.t=cam.t>.7?.6:cam.t>.5?.4:.8;draw()};
@@ -254,13 +260,13 @@ function pick(p,go){sel=p;if(!match(p)){F.on.add(p.k);F.x.delete(p.k+'|'+p.t);if
   if(go){cam.z=Math.max(cam.z,9);cam.x=p.x;cam.y=p.y}
   $('sheet').hidden=false;card();$('sheet').scrollTop=0;const[,y]=px(p),sh=$('sheet').offsetHeight;if(W<700&&y>H-sh-40)pan(0,(H-sh)/2-y);refresh()}
 function card(){if(route&&!sel)return;const p=byId.get(sel.i);if(!p)return close();const f=found.has(p.i);
-  if(p.k==='mission'){const m=p.m,h=veil(m);$('sheet').innerHTML=`<div class="hd"><span class="nr">${m.nr}</span><div><h2>${esc(p.n)}</h2><div class="sub">${esc([!h&&m.n&&'«'+m.n+'»','Kapitel '+m.kap,FIG[m.w]].filter(Boolean).join(' · '))}</div></div><button class="x" data-a="x" aria-label="Schliessen">${X}</button></div>${h?'':`<p>${esc(m.d)}</p>`}<p class="wo">${ico('map-pin')}<span><b>${esc(m.o)}</b><small>${m.g?'Startgebäude bekannt':'Nur das Gebiet ist bekannt, der Punkt sitzt in dessen Mitte'}</small></span></p><div class="acts"><button class="btn p" data-a="m">Ablauf und Tipps</button><button class="btn" data-a="f">${f?'Wieder offen':'Erledigt'}</button><button class="btn" data-a="mn">Nächste Mission</button></div>`;return}
+  if(p.k==='mission'){const m=p.m,h=veil(m);$('sheet').innerHTML=`<div class="hd"><span class="nr">${m.nr}</span><div><h2>${esc(p.n)}</h2><div class="sub">${esc([!h&&m.n&&'«'+m.n+'»','Kapitel '+m.kap,FIG[m.w]].filter(Boolean).join(' · '))}</div></div><button class="x" data-a="x" aria-label="Schliessen">${X}</button></div>${h?'':`<p>${esc(m.d)}</p>`}<p class="wo">${ico('map-pin')}<span><b>${esc(m.o)}</b><small>${m.g?'Startgebäude bekannt':'Nur das Gebiet ist bekannt, der Punkt sitzt in dessen Mitte'}</small></span></p><div class="acts"><button class="btn p" data-a="m">Ablauf und Tipps</button><button class="btn" data-a="f">${f?'Wieder offen':'Erledigt'}</button><button class="btn" data-a="mn">Nächste Mission</button><button class="btn" data-a="ft">Foto</button></div>${ftBox(p)}`;return ftLoad(p)}
   $('sheet').innerHTML=`<div class="hd">${ic(p.k)}<div><h2>${esc(p.n)}</h2><div class="sub">${esc([K[p.k][0],p.k==='card'&&p.s,p.a].filter(Boolean).join(' · '))}</div></div><button class="x" data-a="x" aria-label="Schliessen">${X}</button></div>
   ${p.d?`<p>${esc(p.d)}</p>`:p.k==='own'?'':'<p class="sub">Für diesen Punkt gibt es noch keine Beschreibung.</p>'}${p.u?'<p class="sub">Nur mit der Ultimate Edition.</p>':''}
   ${web&&p.b?`<img class="pic" alt="Spielansicht von ${esc(p.n)}" loading="lazy" src="${SRC}screenshots/${encodeURIComponent(p.b)}" onerror="this.remove()">`:''}${p.k==='own'?'':`<p class="sub">${p.v?'Position von einer zweiten Quelle bestätigt.':'Position nur aus einer Quelle.'} <a style="color:var(--acc)" href="https://gta6.fbritoferreira.com/?lang=de&id=${encodeURIComponent(p.i)}">${p.b?'Bild und Details':'Details'} an der Quelle</a> <a style="color:var(--acc);margin-left:10px" href="${esc(yt(vname(p)))}">Videos suchen</a></p>`}
-  <div class="acts"><button class="btn p" data-a="f">${f?'Wieder offen':'Gefunden'}</button><button class="btn" data-a="n">Nächster in der Nähe</button>${p.k==='own'?'<button class="btn" data-a="e">Bearbeiten</button>':''}</div>`}
+  <div class="acts"><button class="btn p" data-a="f">${f?'Wieder offen':'Gefunden'}</button><button class="btn" data-a="n">Nächster in der Nähe</button>${p.k==='own'?'<button class="btn" data-a="e">Bearbeiten</button>':''}<button class="btn" data-a="ft">${fotos.has(p.i)?'Foto ersetzen':'Foto'}</button></div>${ftBox(p)}`;ftLoad(p)}
 $('sheet').onclick=e=>{const a=e.target.closest('[data-a]')?.dataset.a;if(!a)return;const p=sel;if(a[0]==='r')return ract(a);
-  if(a==='m')return openM(p.i);if(a==='mn'){const l=P.filter(q=>q.k==='mission'),q=l.slice(p.m.nr).find(q=>!found.has(q.i));return q?pick(q,true):say('Keine weitere offene Mission')}if(a==='x')close();if(a==='f')toggle(p);if(a==='e')form(p);
+  if(a[0]==='h')return hierT(a);if(a==='ft'){ftFor=p.i;return $('ftF').click()}if(a==='fx')return ftDel(p.i);if(a==='m')return openM(p.i);if(a==='mn'){const l=P.filter(q=>q.k==='mission'),q=l.slice(p.m.nr).find(q=>!found.has(q.i));return q?pick(q,true):say('Keine weitere offene Mission')}if(a==='x')close();if(a==='f')toggle(p);if(a==='e')form(p);
   if(a==='n'){let b=null,d=1e9;for(const q of byId.values())if(q.k===p.k&&q.i!==p.i&&!found.has(q.i)&&(!F.v||q.v)&&(!F.s||q.k!=='card'||q.s===F.s)){const m=Math.hypot(q.x-p.x,q.y-p.y);if(m<d){d=m;b=q}}if(b){pick(b,true);say(nf(Math.round(d*32))+' m entfernt')}else say('Kein weiterer offener Fundort')}
   if(a==='del'){const i=p.i.slice(4);delete own[i];push('p:'+i,{t:'p',i,d:null});close();index();refresh();say('Punkt gelöscht')}};
 function form(p){const ex=!!p.i;sel=ex?p:null;$('sheet').hidden=false;$('sheet').innerHTML=`<form id="pf"><div class="hd"><div><h2>${ex?'Punkt bearbeiten':'Eigener Punkt'}</h2></div><button type="button" class="x" data-a="x" aria-label="Schliessen">${X}</button></div><label class="fl">Name<input class="t" id="pfn" maxlength="80" required value="${esc(p.n||'')}"></label><label class="fl" style="margin-top:10px">Notiz<textarea id="pfd" maxlength="600">${esc(p.d||'')}</textarea></label><div class="acts"><button class="btn p">Speichern</button>${ex?'<button type="button" class="btn bad" data-a="del">Löschen</button>':''}</div></form>`;$('pfn').focus();
@@ -270,9 +276,9 @@ function form(p){const ex=!!p.i;sel=ex?p:null;$('sheet').hidden=false;$('sheet')
 const row=p=>`<div class="row${found.has(p.i)?' done':''}"><button data-go="${esc(p.i)}" style="display:flex;gap:12px;align-items:center;flex:1;text-align:left;padding:0;min-height:44px">${ic(p.k)}<span style="flex:1"><b>${esc(p.n)}</b><small>${esc((p.m?[p.m.o,'Kapitel '+p.m.kap]:[p.a,p.d]).filter(Boolean).join(' · ')||K[p.k][0])}</small></span></button><button class="ck" data-ck="${esc(p.i)}" aria-pressed="${found.has(p.i)}" aria-label="Gefunden">${CK}</button></div>`;
 const nrm=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
 $('q').oninput=()=>{const w=nrm($('q').value).split(/\s+/).filter(Boolean);if(!w.length)return $('res').hidden=true;const h=[];for(const p of byId.values()){p.q??=nrm([p.n,K[p.k][0],p.s,p.a,p.d].filter(Boolean).join(' '));if(w.every(x=>p.q.includes(x))){h.push(p);if(h.length>400)break}}
-  h.sort((a,b)=>nrm(b.n).includes(w[0])-nrm(a.n).includes(w[0]));$('res').innerHTML=h.length?h.slice(0,30).map(row).join(''):'<div class="row"><span>Nichts gefunden. Versuch einen Ort oder eine Kategorie.</span></div>';$('res').hidden=false};
+  h.sort((a,b)=>nrm(b.n).includes(w[0])-nrm(a.n).includes(w[0]));const o=pois.filter(l=>{l.q??=nrm(l.n);return w.every(x=>l.q.includes(x))}).slice(0,h.length?6:20).map(l=>`<button class="row" data-ort="${pois.indexOf(l)}"><span class="gi" style="flex:none">${ico('building-2')}</span><span><b>${esc(l.n)}</b><small>Ort auf der Karte</small></span></button>`).join('');$('res').innerHTML=h.length||o?h.slice(0,o?12:30).map(row).join('')+o:'<div class="row"><span>Nichts gefunden. Versuch einen Ort oder eine Kategorie.</span></div>';$('res').hidden=false};
 $('q').onfocus=$('q').oninput;
-const go=e=>{const a=e.target.closest('[data-go]'),c=e.target.closest('[data-ck]');if(a){$('res').hidden=true;show('karte');pick(byId.get(a.dataset.go),true)}if(c){toggle(byId.get(c.dataset.ck));if(!$('res').hidden)$('q').oninput()}};$('res').onclick=go;
+const go=e=>{const a=e.target.closest('[data-go]'),c=e.target.closest('[data-ck]'),o=e.target.closest('[data-ort]');if(o){const l=pois[o.dataset.ort];$('res').hidden=true;close();cam.x=l.x;cam.y=l.y;cam.z=Math.max(cam.z,22);show('karte');return say(l.n)}if(a){$('res').hidden=true;show('karte');pick(byId.get(a.dataset.go),true)}if(c){toggle(byId.get(c.dataset.ck));if(!$('res').hidden)$('q').oninput()}};$('res').onclick=go;
 $('list').onclick=e=>{const m=e.target.closest('summary'),l=e.target.closest('[data-ml]')?.dataset.ml,k=e.target.dataset.lk;if(m){e.preventDefault();const i=m.parentNode.dataset.l;oL.has(i)?oL.delete(i):oL.add(i);list();document.querySelector(`[data-l="${CSS.escape(i)}"]>summary`)?.focus({preventScroll:true})}else if(l){mL[l]=(mL[l]||60)+100;list()}else if(k)showOn([k]);else go(e)};
 const ord=()=>{const o=Object.keys(K);return[...vis].sort((a,b)=>o.indexOf(a.k)-o.indexOf(b.k)||a.n.localeCompare(b.n,'de',{numeric:true}))};
 /* Kategorien und Gebiete sind Aufklapper; Zeilen entstehen erst beim Öffnen */
@@ -289,7 +295,7 @@ function list(){const by={};for(const p of byId.values())(by[p.k]??=[]).push(p);
     return`<details class="kat" data-l="${id}"${op?' open':''}><summary>${ic(k)}<div><b>${K[k][0]}</b><span class="bar" style="display:block;--c:${K[k][1]}"><i style="width:${d/all.length*100}%"></i></span></div><span>${nf(d)} / ${nf(all.length)}</span></summary>${h}</details>`}).join('')}</div>`}).join('')}
 $('li').onclick=e=>{const s=e.target.dataset.ls;if(s){F.st=s;refresh()}};
 function prog(){const n={},d={};for(const p of byId.values()){n[p.k]=(n[p.k]||0)+1;if(found.has(p.i))d[p.k]=(d[p.k]||0)+1}
-  const zs=C.ziele,ok=zs.filter(z=>(stand[z.i]||0)>=z.z).length,f=zs.reduce((a,z)=>a+Math.min(1,(stand[z.i]||0)/z.z),0)/(zs.length||1);$('pn').textContent=ok+' von 35';$('pt').textContent='Vorgaben für 100 % erfüllt';$('pb').style.width=f*100+'%';ziele();psInfo();
+  const zs=C.ziele,ok=zs.filter(z=>(stand[z.i]||0)>=z.z).length,f=zs.reduce((a,z)=>a+Math.min(1,(stand[z.i]||0)/z.z),0)/(zs.length||1);$('pn').textContent=ok+' von 35';$('pt').textContent='Vorgaben für 100 % erfüllt';$('pb').style.width=f*100+'%';ziele();psInfo();mehrF();
   $('prog').innerHTML='<p class="sub" style="margin:18px 0 0">Darunter: deine abgehakten Punkte auf der Karte.</p>'+[0,1,2,4,5].map(i=>`<div class="gh"><h2>${G[i]}</h2></div><div class="panel">${Object.keys(K).filter(k=>K[k][3]===i).map(k=>`<button class="row" data-k="${k}">${ic(k)}<span><b>${K[k][0]}</b><span class="bar" style="display:block;--c:${K[k][1]}"><i style="width:${(d[k]||0)/(n[k]||1)*100}%"></i></span></span><span style="flex:none;font-size:14px;font-variant-numeric:tabular-nums">${nf(d[k]||0)} / ${nf(n[k]||0)}</span></button>`).join('')}</div>`).join('')}
 $('prog').onclick=e=>{const k=e.target.closest('[data-k]')?.dataset.k;if(k){F.on=new Set([k]);F.x.clear();F.a=F.s=F.v='';F.st='offen';close();show('karte');fit();refresh()}};
 addEventListener('claude:export',e=>e.detail.setRows('#list',ord().map(p=>({Kategorie:K[p.k][0],Name:p.n,Gebiet:p.a||'',Beschreibung:p.d||'',Gefunden:found.has(p.i)?'ja':'nein'}))));
@@ -297,7 +303,7 @@ addEventListener('claude:export',e=>e.detail.setRows('#list',ord().map(p=>({Kate
 /* ---- Rahmen ---- */
 function show(v){view=v;for(const x of['karte','sammeln','story','hilfe','info'])$('v-'+x).hidden=x!==v;document.querySelectorAll('nav button').forEach(b=>b.dataset.v===v?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));sub();if(v==='karte')draw()}
 document.querySelector('nav').onclick=e=>{const b=e.target.closest('button');if(b)show(b.dataset.v)};
-addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('ps').hidden)psClose();else if(!$('flt').hidden)closeF();else{$('res').hidden=true;setAdd(false);close()}}});
+addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('ps').hidden)psClose();else if(!$('flt').hidden)closeF();else if(!$('dl').hidden)dlZu();else{$('res').hidden=true;setAdd(false);close()}}});
 const host=document.documentElement.dataset.theme;function theme(t){ls.s('theme',t);const d=t==='auto'?host:t;d?document.documentElement.dataset.theme=d:delete document.documentElement.dataset.theme;$('th').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===t));css()}
 $('th').onclick=e=>{const t=e.target.dataset.t;if(t)theme(t)};
 const mo=new MutationObserver(css);mo.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});matchMedia('(prefers-color-scheme: dark)').addEventListener('change',css);
@@ -317,7 +323,7 @@ const S=ls.g('sub',{sa:'liste',st:'mis',hi:'anl'}),VS={sammeln:'sa',story:'st',h
 function sub(){const id=VS[view];if(!id)return;const v=S[id];$(id).querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.s===v));$('v-'+view).querySelectorAll('[data-p]').forEach(e=>e.hidden=e.dataset.p!==v);
   ({liste:list,sets,stand:prog,mis,tro,anl,vid:vlist})[v]()}
 for(const id of Object.values(VS))$(id).onclick=e=>{const s=e.target.dataset.s;if(s){S[id]=s;ls.s('sub',S);sub();$('v-'+view).scrollTop=0}};
-const flip=(k,i)=>{const v=found.has(i)?0:1;v?found.add(i):found.delete(i);push('f:'+i,{t:'f',k,i,v});refresh()};
+const flip=(k,i)=>{const v=found.has(i)?0:1;v?found.add(i):found.delete(i);push('f:'+i,{t:'f',k,i,v});refresh();if(v)abzNeu()};
 const ckb=(k,i,l)=>`<button class="ck" data-t="${k}" data-i="${i}" aria-pressed="${found.has(i)}" aria-label="${l}">${CK}</button>`;
 /* innerHTML ersetzen, offene Aufklapper und Fokus behalten */
 const put=(id,html)=>{const e=$(id),o=[...e.querySelectorAll('details[open]')].map(d=>d.id),f=document.activeElement?.dataset?.i;e.innerHTML=html;o.forEach(i=>{const d=i&&$(i);if(d)d.open=true});if(f)e.querySelector(`[data-i="${CSS.escape(f)}"]`)?.focus({preventScroll:true})};
@@ -332,18 +338,20 @@ $('sets').onclick=e=>{const s=e.target.dataset.set;if(s){showOn(['card']);F.s=s;
 
 /* ---- Route ---- */
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
-$('rte').onclick=()=>{setAdd(false);if(route){sel=null;return rsheet()}const s=sel||{x:cam.x,y:cam.y};sel=null;$('sheet').hidden=false;
-  $('sheet').innerHTML=`<div class="hd"><div><h2>Route planen</h2><div class="sub">Verbindet offene Fundorte deiner Filter, ab ${s.i?'dem gewählten Punkt':'der Kartenmitte'}. Gerechnet wird Luftlinie, nicht Strasse.</div></div><button class="x" data-a="x" aria-label="Schliessen">${X}</button></div><div class="acts">${[10,20,30].map(n=>`<button class="btn${n===20?' p':''}" style="flex:1 1 80px" data-a="r${n}">${n} Stopps</button>`).join('')}</div>`;route0=s};
+$('rte').onclick=()=>{setAdd(false);if(route){sel=null;return rsheet()}const s=sel||ich||{x:cam.x,y:cam.y};sel=null;$('sheet').hidden=false;
+  $('sheet').innerHTML=`<div class="hd"><div><h2>Route planen</h2><div class="sub">Verbindet offene Fundorte deiner Filter, ab ${s.i?'dem gewählten Punkt':s===ich?'deiner Position':'der Kartenmitte'}. Gerechnet wird Luftlinie, nicht Strasse.</div></div><button class="x" data-a="x" aria-label="Schliessen">${X}</button></div><div class="acts">${[10,20,30].map(n=>`<button class="btn${n===20?' p':''}" style="flex:1 1 80px" data-a="r${n}">${n} Stopps</button>`).join('')}</div>`;route0=s};
 let route0=null;
 function plan(n){let c=route0;const pool=vis.filter(p=>!found.has(p.i)).sort((a,b)=>dist(a,c)-dist(b,c)).slice(0,1500),R=[];
   while(R.length<n&&pool.length){let m=0;for(let i=1;i<pool.length;i++)if(dist(pool[i],c)<dist(pool[m],c))m=i;c=pool.splice(m,1)[0];R.push(c)}
   let go=true;while(go){go=false;for(let i=0;i<R.length-1;i++)for(let j=i+1;j<R.length;j++){const a=i?R[i-1]:route0,b=R[j+1],d=dist(a,R[i])+(b?dist(R[j],b):0),e=dist(a,R[j])+(b?dist(R[i],b):0);if(e<d-1e-6){R.splice(i,j-i+1,...R.slice(i,j+1).reverse());go=true}}}
   return R}
-function ract(a){if(/^r\d/.test(a)){const R=plan(+a.slice(1));if(!R.length)return say('Keine offenen Fundorte in deinen Filtern');route={s:{x:route0.x,y:route0.y},p:R.map(p=>p.i),n:0};
-    const q=[route.s,...R],x=q.map(p=>p.x),y=q.map(p=>p.y),w=Math.max(...x)-Math.min(...x)+4,h=Math.max(...y)-Math.min(...y)+4;cam.x=(Math.max(...x)+Math.min(...x))/2;cam.z=Math.min(W/w*.85,(H-360)/h,20);cam.y=(Math.max(...y)+Math.min(...y))/2+90/cam.z;rsheet();draw();return}
+function ract(a){if(/^r\d/.test(a)){const R=plan(+a.slice(1));if(!R.length)return say('Keine offenen Fundorte in deinen Filtern');return goRoute(R)}
   if(a==='rend'){route=null;close();return}
   const p=byId.get(route.p[route.n]);if(a==='rf'||a==='rs'){if(p)route.s={x:p.x,y:p.y};route.n++;if(a==='rf'&&p&&!found.has(p.i))toggle(p);const q=byId.get(route.p[route.n]);if(q){cam.x=q.x;cam.y=q.y+100/cam.z;cam.z=Math.max(cam.z,6)}rsheet();draw()}
   if(a==='rz'&&p)pick(p,true)}
+/* R: Punkte in Reihenfolge, Start ist route0 */
+function goRoute(R){route={s:{x:route0.x,y:route0.y},p:R.map(p=>p.i),n:0};
+    const q=[route.s,...R],x=q.map(p=>p.x),y=q.map(p=>p.y),w=Math.max(...x)-Math.min(...x)+4,h=Math.max(...y)-Math.min(...y)+4;cam.x=(Math.max(...x)+Math.min(...x))/2;cam.z=Math.min(W/w*.85,(H-360)/h,20);cam.y=(Math.max(...y)+Math.min(...y))/2+90/cam.z;rsheet();draw()}
 function rsheet(){if(!route)return;$('sheet').hidden=false;const p=byId.get(route.p[route.n]);
   $('sheet').innerHTML=p?`<div class="hd">${ic(p.k)}<div><h2>${esc(p.n)}</h2><div class="sub">Stopp ${route.n+1} von ${route.p.length}, ${nf(Math.round(dist(route.s,p)*32))} m entfernt</div></div><button class="x" data-a="rend" aria-label="Route beenden">${X}</button></div>${p.d?`<p>${esc(p.d)}</p>`:''}<div class="acts"><button class="btn p" data-a="rf">Gefunden, weiter</button><button class="btn" data-a="rs">Überspringen</button><button class="btn" data-a="rz">Details</button></div>`
    :`<div class="hd"><div><h2>Route geschafft</h2><div class="sub">Alle ${route.p.length} Stopps sind durch.</div></div></div><div class="acts"><button class="btn p" data-a="rend">Fertig</button></div>`}
@@ -467,7 +475,8 @@ $('rf').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)ret
   for(const[i,o]of Object.entries(j.own||{}))if(/^\w+$/.test(i)&&isFinite(o?.x)&&isFinite(o?.y)&&!own[i]){const d={n:String(o.n||''),d:String(o.d||''),x:+o.x,y:+o.y};own[i]=d;push('p:'+i,{t:'p',i,d})}
   for(const v of Object.values(j.vids||{})){const l=link(v?.u);if(l&&!vids['vid-'+l.k])putV(l,v.t,v.c)}
   for(const z of C.ziele){const n=+j.stand?.[z.i];if(n>0)stand[z.i]=Math.max(stand[z.i]||0,Math.floor(n))}
-  for(const[s,m]of Object.entries(C.sets)){const n=+j.stand?.['s:'+s];if(n>0)stand['s:'+s]=Math.max(stand['s:'+s]||0,Math.min(m,Math.floor(n)))}if(+j.stand?._t>(stand._t||0))stand._t=+j.stand._t;saveStand();index();refresh();say('Sicherung eingelesen')}catch{say('Das ist keine gültige Sicherung')}};
+  for(const[s,m]of Object.entries(C.sets)){const n=+j.stand?.['s:'+s];if(n>0)stand['s:'+s]=Math.max(stand['s:'+s]||0,Math.min(m,Math.floor(n)))}if(+j.stand?._t>(stand._t||0))stand._t=+j.stand._t;
+  const ein=(k,f)=>{const a=Array.isArray(j.stand?.[k])?j.stand[k].filter(f).slice(-200).map(o=>k==='_n'?{i:String(o.i).slice(0,20),t:o.t.slice(0,200),d:o.d?1:0}:{a:+o.a,b:+o.b,f:+o.f||0,m:+o.m||0,t:+o.t||0}):[],b=stand[k]||[],id=o=>o.i||o.a;if(a.length)stand[k]=[...b,...a.filter(o=>!b.some(q=>id(q)===id(o)))]};ein('_n',o=>typeof o?.t==='string'&&o.i);ein('_s',o=>o?.a>0&&o.b>o.a);saveStand();index();refresh();say('Sicherung eingelesen')}catch{say('Das ist keine gültige Sicherung')}};
 
 /* ---- Installieren ---- */
 const HOME='https://zaddyp.github.io/gator-guide/',UA=navigator.userAgent||'';
@@ -511,10 +520,115 @@ const ob=()=>{const on=$('on'),b2=$('on2');on.disabled=os===2;on.style.opacity=o
   $('ob').innerHTML=os<3?OB[os]:os===3?`<h2 style="font-size:26px">App installieren</h2><p>${ask?'Ein Klick genügt.':'Folge den Schritten für dein Gerät.'} Danach startet Gator Guide wie eine normale App, auch ohne Internet.</p>${guide()}${DEV==='ios'?'<p class="sub" style="margin-top:12px">Hak deine Funde erst in der installierten App ab, sie hat einen eigenen Speicher.</p>':''}`:`<h2 style="font-size:26px">Wechsle jetzt in die App</h2><p>Du findest Gator Guide ${WHERE[DEV]||'bei deinen Apps'}. Dieses Browserfenster kannst du schliessen.</p>`;
   on.textContent=os<2?'Weiter':os===2?'Einverstanden':os===3?(ask?'Jetzt installieren':'Ich habe installiert'):'Doch im Browser weiter';$('ob').scrollTop=0;
   if(os===2)$('oc').onchange=e=>{on.disabled=!e.target.checked;on.style.opacity=e.target.checked?1:.45}};
-const done=()=>{$('onb').hidden=true};
+const done=()=>{$('onb').hidden=true;if(!ls.g('tut',0))tour()};
 $('on2').onclick=done;
 $('on').onclick=async()=>{if(os<2){os++;return ob()}if(os===2){ls.s('ok',1);if(!web||standalone())return done();os=3;return ob()}if(os===3){if(ask&&!await install())return ob();os=4;return ob()}done()};
 const intro=()=>{os=0;ob();$('onb').hidden=false;$('on').focus()};$('tour').onclick=intro;
-function boot(){inst();if(!ls.g('ok',0))intro();if(web){if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});navigator.storage?.persist?.().catch(()=>{})}}
+function boot(){inst();bgStart();if(!ls.g('ok',0))intro();else neuMaybe();if(web){if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});navigator.storage?.persist?.().catch(()=>{})}}
+/* ---- Schalter für einzelne Funktionen ---- */
+const FK=[['begl','gamepad-2','Begleiter-Knopf auf der Karte'],['folgt','navigation','Position folgt dem letzten Fund'],['abz','medal','Abzeichen'],['news','sparkles','Neuigkeiten nach einem Update']];
+function fkt(){$('fk').innerHTML=FK.map(([k,i,t])=>`<button class="row" data-fk="${k}" aria-pressed="${an(k)}"><span class="gi" style="flex:none">${ico(i)}</span><span><b>${t}</b></span><i class="sw"></i></button>`).join('');$('bgl').hidden=!an('begl')}
+$('fk').onclick=e=>{const k=e.target.closest('[data-fk]')?.dataset.fk;if(!k)return;an(k)?aus.add(k):aus.delete(k);ls.s('aus',[...aus]);fkt();$('fk').querySelector(`[data-fk="${k}"]`).focus({preventScroll:true})};
+
+/* ---- Allgemeines Fenster ---- */
+let dlF=null,dlTick=0,dlVon=null;
+function dlg(t,html,fn){if($('dl').hidden)dlVon=document.activeElement;$('dlT').textContent=t;$('dlB').innerHTML=html;$('dlB').scrollTop=0;dlF=fn;clearInterval(dlTick);$('dl').hidden=false;$('dlX').focus()}
+const dlZu=()=>{$('dl').hidden=true;clearInterval(dlTick);dlF=null;dlVon?.focus?.({preventScroll:true})};
+$('dlX').onclick=dlZu;$('dl').onclick=e=>{if(e.target===$('dl'))dlZu()};$('dlB').onclick=e=>dlF?.(e);
+
+/* ---- Position im Spiel: von Hand gesetzt, nur auf diesem Gerät ---- */
+const RI=['Norden','Nordosten','Osten','Südosten','Süden','Südwesten','Westen','Nordwesten'];
+const weit=m=>m<1000?nf(Math.round(m/10)*10)+' m':(m/1000).toLocaleString('de-CH',{maximumFractionDigits:1})+' km',richt=(a,b)=>RI[Math.round(Math.atan2(b.x-a.x,a.y-b.y)/Math.PI*4+8)%8];
+function setIch(x,y,still){ich={x:+x.toFixed(2),y:+y.toFixed(2)};ls.s('ich',ich);draw();if(!still)say('Position gesetzt')}
+let ort=null;
+/* Menü nach langem Drücken */
+function hier(x,y){ort={x,y};sel=null;const l=labels.reduce((a,b)=>dist(b,ort)<(a?dist(a,ort):40)?b:a,null),n=pois.reduce((a,b)=>dist(b,ort)<(a?dist(a,ort):2.5)?b:a,null);
+  $('sheet').hidden=false;$('sheet').innerHTML=`<div class="hd"><div><h2>${esc(n?.n||l?.n||'Diese Stelle')}</h2><div class="sub">${n&&l?esc(l.n)+', ':''}${ich?`${weit(dist(ich,ort)*32)} von deiner Position`:'Was möchtest du hier tun?'}</div></div><button class="x" data-a="x" aria-label="Schliessen">${X}</button></div><div class="acts"><button class="btn p" data-a="h1">Ich bin hier</button><button class="btn" data-a="h2">Funde in der Nähe</button><button class="btn" data-a="h3">Route ab hier</button><button class="btn" data-a="h4">Eigener Punkt</button>${ich?'<button class="btn bad" data-a="h5">Position löschen</button>':''}</div>`}
+function hierT(a){const o=ort;if(a==='h1'){close();setIch(o.x,o.y)}if(a==='h2'){setIch(o.x,o.y,true);close();begl()}if(a==='h3'){close();sel={x:o.x,y:o.y};$('rte').onclick()}if(a==='h4')form({x:+o.x.toFixed(2),y:+o.y.toFixed(2)});if(a==='h5'){ich=null;ls.s('ich',null);close();say('Position gelöscht')}}
+
+/* ---- Eigene Fotos: verkleinert in der Gerätedatenbank ---- */
+let ftFor='',ftUrl='';
+const ftBox=p=>fotos.has(p.i)?'<div class="fot"><img class="pic" id="ftI" alt="Dein Foto"><button class="x" data-a="fx" aria-label="Foto löschen">'+X+'</button></div>':'';
+async function ftLoad(p){if(!fotos.has(p.i))return;try{const b=await idb(s=>s.get('foto:'+p.i));if(!b)throw 0;const e=$('ftI');if(!e||sel?.i!==p.i)return;URL.revokeObjectURL(ftUrl);e.src=ftUrl=URL.createObjectURL(b)}catch{fotos.delete(p.i);ls.s('fotos',[...fotos])}}
+$('ftF').onchange=async e=>{const f=e.target.files[0],i=ftFor;e.target.value='';if(!f||!i)return;try{const b=await createImageBitmap(f),k=Math.min(1,1600/Math.max(b.width,b.height)),c=document.createElement('canvas');c.width=Math.round(b.width*k);c.height=Math.round(b.height*k);c.getContext('2d').drawImage(b,0,0,c.width,c.height);b.close();const j=await new Promise(r=>c.toBlob(r,'image/jpeg',.82));if(!j)throw 0;await idb(s=>s.put(j,'foto:'+i));fotos.add(i);ls.s('fotos',[...fotos]);if(sel?.i===i)card();say('Foto gespeichert')}catch{say('Das Foto liess sich nicht speichern')}};
+async function ftDel(i){try{await idb(s=>s.delete('foto:'+i))}catch{}fotos.delete(i);ls.s('fotos',[...fotos]);card();say('Foto gelöscht')}
+
+/* ---- Sitzung ---- */
+let sz=ls.g('sz',null),wl=null,wach=false;
+const zahl=()=>{const r={f:0,m:0,t:0};for(const i of found){if(/^m\d+$/.test(i))r.m++;else if(/^t\d+$/.test(i))r.t++;else if(!/^g-/.test(i))r.f++}return r};
+const uhr=ms=>{const s=Math.max(0,Math.floor(ms/1000)),h=Math.floor(s/3600),m=Math.floor(s/60)%60;return h?`${h}:${String(m).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`:`${m}:${String(s%60).padStart(2,'0')}`},dauer=ms=>{const m=Math.round(ms/6e4);return m<60?m+' Min.':Math.floor(m/60)+' Std. '+(m%60?m%60+' Min.':'')};
+const mz=(n,a,b)=>`${nf(n)} ${n===1?a:b}`,szT=o=>[mz(o.f,'Fund','Funde'),mz(o.m,'Mission','Missionen'),mz(o.t,'Trophäe','Trophäen')].join(', ');
+const szD=()=>{const z=zahl();return{f:Math.max(0,z.f-sz.f),m:Math.max(0,z.m-sz.m),t:Math.max(0,z.t-sz.t)}};
+async function wachen(v){wach=v;try{if(v)wl=await navigator.wakeLock.request('screen');else{await wl?.release();wl=null}}catch{wach=false;say('Dieser Browser lässt das nicht zu')}}
+document.addEventListener('visibilitychange',()=>{if(wach&&document.visibilityState==='visible')wachen(true)});
+function bgStart(){$('ver').textContent=VERLAUF[0].v;fkt();abzNeu(true)}
+
+/* ---- Begleiter ---- */
+const SAM=k=>K[k][3]<3,offen=()=>P.filter(p=>SAM(p.k)&&!found.has(p.i)),naechst=()=>P.find(p=>p.k==='mission'&&!found.has(p.i));
+let vor=null,vorZ=0;
+/* Vorschlag passend zur Zeit; Zeiten sind grob geschätzt: rund 3 Minuten pro Fund, 25 pro Mission */
+function vorschlag(min){vorZ=min;const a=ich||(naechst()??{x:490,y:520}),w=[],o=offen(),m=naechst(),zuf=l=>l[Math.floor(Math.random()*l.length)],n=Math.max(4,Math.round(min/3.5));
+  const kat=[...new Set(o.map(p=>p.k))].map(k=>({k,l:o.filter(p=>p.k===k).sort((p,q)=>dist(p,a)-dist(q,a)).slice(0,n)})).filter(c=>c.l.length>=4&&dist(c.l[c.l.length-1],a)<90);
+  for(let i=0;i<3&&kat.length;i++){const c=kat.splice(Math.floor(Math.random()*kat.length),1)[0];w.push({t:`${c.l.length} × ${K[c.k][0]}`,x:`Die nächsten offenen ${ich?'ab deiner Position':'rund um die nächste Mission'}, als Route verbunden.`,i:c.k,r:c.l,a})}
+  const nah=o.sort((p,q)=>dist(p,a)-dist(q,a)).slice(0,n);if(nah.length>3)w.push({t:'Alles in der Nähe',x:`${nah.length} offene Funde aller Art, als Route verbunden.`,ic:'map-pin',r:nah,a});
+  if(min>=30&&m)w.push({t:m.n,x:`Nächste Mission der Story, Kapitel ${m.m.kap}. Start: ${m.m.o}`,ic:'flag',m});
+  if(min>=60&&m){const l=offen().sort((p,q)=>dist(p,m)-dist(q,m)).slice(0,6);if(l.length>3)w.push({t:'Mission und Funde',x:`Zuerst ${l.length} Funde rund um ${m.m.o}, danach «${m.n}».`,ic:'route',r:l,a:m})}
+  const tr=C.trophaeen.filter(t=>!found.has(t.i));if(tr.length){const t=zuf(tr);w.push({t:'Trophäe: '+t.t,x:'Eine offene Trophäe als Ziel für heute.',ic:'trophy',tr:1})}
+  const alt=vor?.t,l=w.filter(v=>v.t!==alt);vor=zuf(l.length?l:w)||null}
+function begl(){dlg('Begleiter','',bgT);bgZ();dlTick=setInterval(()=>{const u=$('bgU');if(u&&sz)u.textContent=uhr(Date.now()-sz.a)},1000)}
+function bgZ(){const y=$('dlB').scrollTop,m=naechst(),d=sz&&szD(),nah=ich?offen().map(p=>[dist(p,ich),p]).sort((a,b)=>a[0]-b[0]).slice(0,6):[],no=stand._n||[];
+  $('dlB').innerHTML=`<div class="panel bgp"><h3>${ico('hourglass')}<span>Sitzung</span></h3>${sz?`<div class="uhr" id="bgU" role="timer">${uhr(Date.now()-sz.a)}</div><div class="zr"><div><b>${d.f}</b><span>${d.f===1?'Fund':'Funde'}</span></div><div><b>${d.m}</b><span>${d.m===1?'Mission':'Missionen'}</span></div><div><b>${d.t}</b><span>${d.t===1?'Trophäe':'Trophäen'}</span></div></div><div class="acts"><button class="btn" data-b="ende">Sitzung beenden</button>`:'<p class="sub">Starte sie, wenn du losspielst. Die App zählt Zeit, Funde, Missionen und Trophäen.</p><div class="acts"><button class="btn p" data-b="los">Sitzung starten</button>'}${'wakeLock'in navigator?`<button class="btn" data-b="wach" aria-pressed="${wach}">${wach?'Bildschirm bleibt an':'Bildschirm anlassen'}</button>`:''}</div></div>
+  <div class="panel bgp"><h3>${ico('flag')}<span>Nächste Mission</span></h3>${m?`<p><b>${esc(m.m.nr+'. '+m.n)}</b></p><p class="sub">Kapitel ${m.m.kap}, Start: ${esc(m.m.o)}${ich?`, ${weit(dist(ich,m)*32)} Richtung ${richt(ich,m)}`:''}</p>${m.m.h?.[0]&&!veil(m.m)?`<p>${esc(m.m.h[0])}</p>`:''}<div class="acts"><button class="btn p" data-b="mk">Auf der Karte</button><button class="btn" data-b="mt">Ablauf und Tipps</button><button class="btn" data-b="me">Erledigt</button></div>`:'<p>Alle 91 Missionen sind erledigt.</p>'}</div>
+  <div class="panel bgp"><h3>${ico('navigation')}<span>In deiner Nähe</span></h3>${ich?(nah.length?`<div class="lz">${nah.map(([w,p])=>`<div class="row"><button data-b="p" data-i="${esc(p.i)}" style="display:flex;gap:12px;align-items:center;flex:1;text-align:left;padding:0;min-height:44px">${ic(p.k)}<span style="flex:1"><b>${esc(p.n)}</b><small>${esc(K[p.k][0])}</small></span><span class="km">${weit(w*32)}<small>${richt(ich,p)}</small></span></button><button class="ck" data-b="ok" data-i="${esc(p.i)}" aria-pressed="false" aria-label="Gefunden: ${esc(p.n)}">${CK}</button></div>`).join('')}</div>`:'<p>Alle Sammelobjekte sind gefunden.</p>')+`<div class="acts"><button class="btn p" data-b="ro">Route durch 10 Funde</button><button class="btn" data-b="po">Position ändern</button></div><p class="sub" style="margin-top:10px">Entfernungen sind Luftlinie.</p>`:'<p class="sub">Die App kennt deine Position im Spiel nicht. Zeig sie ihr mit einem Tipp auf die Karte.</p><div class="acts"><button class="btn p" data-b="po">Position setzen</button></div>'}</div>
+  <div class="panel bgp"><h3>${ico('dices')}<span>Was soll ich machen?</span></h3><p class="sub">Wie viel Zeit hast du? Die Zeiten sind grob geschätzt.</p><div class="seg" style="margin-bottom:0">${[15,30,60].map(n=>`<button data-b="z" data-z="${n}" aria-pressed="${vorZ===n}">${n} Min.</button>`).join('')}</div>${vor?`<div class="wo" style="margin-top:14px">${vor.i?ic(vor.i):`<span class="gi" style="flex:none">${ico(vor.ic)}</span>`}<span><b>${esc(vor.t)}</b><small>${esc(vor.x)}</small></span></div><div class="acts"><button class="btn p" data-b="vl">Los</button><button class="btn" data-b="va">Anderer Vorschlag</button></div>`:''}</div>
+  <div class="panel bgp"><h3>${ico('notebook-pen')}<span>Merkzettel</span></h3>${no.map(o=>`<div class="note${o.d?' on':''}"><button class="ck" data-b="nd" data-i="${esc(o.i)}" aria-pressed="${!!o.d}" aria-label="Erledigt">${CK}</button><span>${esc(o.t)}</span><button class="x" data-b="nx" data-i="${esc(o.i)}" style="margin:0" aria-label="Notiz löschen">${X}</button></div>`).join('')}<form class="nf" id="nf"><input class="t" id="nt" maxlength="200" placeholder="Code, Fahrzeug, Idee" aria-label="Neue Notiz" autocomplete="off"><button class="btn p">Merken</button></form></div>`;
+  $('nf').onsubmit=e=>{e.preventDefault();const t=$('nt').value.trim();if(!t)return;stand._n=[...(stand._n||[]),{i:Date.now().toString(36),t}].slice(-100);saveStand();bgZ();$('nt').focus()};$('dlB').scrollTop=y}
+function sammelRoute(l,a){F.on=new Set(l.map(p=>p.k));F.x.clear();F.a=F.v=F.s='';F.st='offen';dlZu();show('karte');sel=null;refresh();route0={x:a.x,y:a.y};const v=vis;vis=l;const R=plan(l.length);vis=v;goRoute(R)}
+function bgT(e){const b=e.target.closest('[data-b]');if(!b)return;const a=b.dataset.b,i=b.dataset.i,m=naechst();
+  if(a==='los'){sz={a:Date.now(),...zahl()};ls.s('sz',sz);bgZ()}
+  else if(a==='ende'){const d=szD(),o={a:sz.a,b:Date.now(),...d};sz=null;ls.s('sz',null);if(wach)wachen(false);if(o.b-o.a>=6e4||d.f+d.m+d.t){stand._s=[...(stand._s||[]),o].slice(-200);saveStand();say(`${dauer(o.b-o.a)} gespielt: ${szT(d)}`)}else say('Sitzung unter einer Minute, nicht gespeichert');bgZ();abzNeu()}
+  else if(a==='wach')wachen(!wach).then(bgZ);
+  else if(a==='mk'){dlZu();show('karte');pick(m,true)}else if(a==='mt'){dlZu();openM(m.i)}else if(a==='me'){toggle(m);bgZ()}
+  else if(a==='p'){dlZu();show('karte');pick(byId.get(i),true)}else if(a==='ok'){toggle(byId.get(i));bgZ()}
+  else if(a==='po'){dlZu();show('karte');close();setAdd(true);adding='ich';say('Tippe auf deine Position im Spiel')}
+  else if(a==='ro')sammelRoute(offen().sort((p,q)=>dist(p,ich)-dist(q,ich)).slice(0,10),ich);
+  else if(a==='z'){vorschlag(+b.dataset.z);bgZ()}else if(a==='va'){vorschlag(vorZ);bgZ()}
+  else if(a==='vl'){if(vor.r)sammelRoute(vor.r,vor.a);else if(vor.m){dlZu();show('karte');pick(vor.m,true)}else{dlZu();S.st='tro';tf='o';show('story')}}
+  else if(a==='nd'||a==='nx'){stand._n=(stand._n||[]).flatMap(o=>o.i!==i?[o]:a==='nx'?[]:[{...o,d:o.d?0:1}]);saveStand();bgZ()}}
+$('bgl').onclick=begl;
+
+/* ---- Abzeichen, Sitzungen und Fotos unter «Fortschritt» ---- */
+const anz=(...k)=>{let n=0;for(const i of found){const p=byId.get(i);if(p&&k.includes(p.k))n++}return n},sit=()=>stand._s||[];
+const ABZ=[['sparkles','Erster Fund',1,()=>zahl().f],['map-pin','Spürnase',100,()=>zahl().f],['binoculars','Kartograf',500,()=>zahl().f],['bird','Flamingo-Schreck',50,()=>anz('flamingo')],['wallet-cards','Sammelalbum',50,()=>anz('card')],['clock','Uhrwerk',20,()=>anz('watch')],['book-open','Leseratte',20,()=>anz('magazine')],['waves','Tiefseetaucher',33,()=>anz('underwater')],['wind','Adrenalin',25,()=>anz('stunt','bridge','knife','basejump')],['flag','Erste Aufträge',10,()=>zahl().m],['route','Halbzeit',46,()=>zahl().m],['heart','Ende gut',91,()=>zahl().m],['trophy','Trophäenjäger',10,()=>zahl().t],['gem','Platin in Sicht',45,()=>zahl().t],['moon','Nachteule',1,()=>sit().filter(o=>new Date(o.b).getHours()<5).length,'Sitzung nach Mitternacht beenden'],['hourglass','Marathon',1,()=>sit().filter(o=>o.b-o.a>=108e5).length,'Drei Stunden am Stück']];
+const ABT=['Fund','Funde','Funde','Flamingos','Karten','Uhren','Zeitschriften','Unterwasserfunde','Sprünge und Flüge','Missionen','Missionen','Missionen','Trophäen','Trophäen'];
+function abzNeu(still){const alt=new Set(ls.g('abz',[])),jetzt=ABZ.filter(a=>a[3]()>=a[2]).map(a=>a[1]),n=jetzt.filter(t=>!alt.has(t));ls.s('abz',jetzt);if(n.length&&!still&&an('abz'))setTimeout(()=>say('Abzeichen erhalten: '+n.join(', ')),1400)}
+function mehrF(){const s=sit(),g=s.reduce((a,o)=>a+o.b-o.a,0),fo=[...fotos].map(i=>byId.get(i)).filter(Boolean);
+  $('mehrF').innerHTML=(an('abz')?`<div class="gh"><h2>Abzeichen</h2></div><div class="panel"><div class="abz">${ABZ.map((a,j)=>{const n=a[3](),ok=n>=a[2];return`<div${ok?' class="on"':''}><i>${ico(a[0])}</i><b>${a[1]}</b><small>${a[4]||(ok?`${nf(a[2])} ${ABT[j]}`:`${nf(n)} von ${nf(a[2])} ${ABT[j]}`)}</small></div>`}).join('')}</div></div><p class="sub">Abzeichen gehören nur zu dieser App und zählen nicht als PS5-Trophäen.</p>`:'')+
+  `<div class="gh"><h2>Sitzungen</h2></div><div class="panel${s.length?'':' pad'}">${s.length?`<div class="row"><span><b>Insgesamt ${dauer(g)}</b><small>${s.length===1?'1 Sitzung':s.length+' Sitzungen'}</small></span></div>`+[...s].sort((a,b)=>b.a-a.a).slice(0,8).map(o=>`<div class="row"><span><b>${new Date(o.a).toLocaleDateString('de-CH',{weekday:'short',day:'numeric',month:'long'})}</b><small>${szT(o)}</small></span><span class="km">${dauer(o.b-o.a)}</span></div>`).join(''):'<p class="sub">Noch keine. Du startest sie im Begleiter auf der Karte.</p>'}</div>`+
+  (fo.length?`<div class="gh"><h2>Deine Fotos</h2></div><div class="panel">${fo.map(row).join('')}</div>`:'')}
+$('mehrF').onclick=e=>go(e);
+
+/* ---- Neuigkeiten, Versionsverlauf, Anleitung ---- */
+const vnr=v=>String(v||'0').split('.').reduce((a,n)=>a*1000+(+n||0),0);
+function neuMaybe(){const v=VERLAUF[0].v,g=ls.g('nv','1.3.1');if(vnr(g)>=vnr(v))return;if(!an('news'))return ls.s('nv',v);const l=NEUES.filter(n=>vnr(n[0])>vnr(g));if(l.length)neu(l);else ls.s('nv',v)}
+function neu(l=NEUES){let i=0;const z=()=>{const n=l[i],e=i===l.length-1;$('dlB').innerHTML=`<div class="nw"><i>${ico(n[1])}</i><h2>${esc(n[2])}</h2><p>${esc(n[3])}</p>${n[4]?`<button class="btn" data-n="go">${esc(n[5])}</button>`:''}</div><div class="pkt" aria-label="${i+1} von ${l.length}">${l.map((_,k)=>`<i${k===i?' class="on"':''}></i>`).join('')}</div><div class="acts">${i?'<button class="btn" data-n="z">Zurück</button>':''}<button class="btn p" data-n="w">${e?'Fertig':'Weiter'}</button></div>`};
+  dlg('Neu in der App','',e=>{const n=e.target.closest('[data-n]')?.dataset.n;if(!n)return;if(n==='z')i--;if(n==='w'&&++i>=l.length)return dlZu();if(n==='go'){const g=l[i][4];dlZu();if(g==='bg'){show('karte');begl()}else if(g==='filter'){show('karte');$('bf').onclick()}else if(g==='stand'){S.sa='stand';show('sammeln')}else show(g);return}z();$('dlB').querySelector('[data-n=w]')?.focus()});ls.s('nv',VERLAUF[0].v);z()}
+const verlauf=()=>dlg('Versionsverlauf',VERLAUF.map((v,i)=>`<div class="vl"><h3>${v.v} <small>${new Date(v.d+'T12:00').toLocaleDateString('de-CH',{day:'numeric',month:'long',year:'numeric'})}${i?'':', aktuell'}</small></h3><ul>${v.t.map(t=>`<li>${esc(t)}</li>`).join('')}</ul></div>`).join(''));
+const buch=()=>dlg('Anleitung zur App',HANDBUCH.map(([i,t,l])=>`<details class="panel"><summary><span class="gi">${ico(i)}</span><div><b>${esc(t)}</b></div></summary><div style="padding:0 16px 14px"><ul>${l.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div></details>`).join(''));
+$('hz').onclick=e=>{const h=e.target.dataset.h;if(h)({tut:tour,buch,neu:()=>neu(),verlauf})[h]()};
+
+/* ---- Tutorial mit hervorgehobenen Stellen ---- */
+let tu=-1;
+function tour(){if(tu>=0)return;ls.s('tut',1);ls.s('nv',VERLAUF[0].v);close();const d=document.createElement('div');d.id='tut';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');d.setAttribute('aria-label','Tutorial');d.innerHTML='<div class="loch"></div><div class="bl"></div>';document.body.append(d);
+  d.onclick=e=>{const t=e.target.closest('[data-u]')?.dataset.u;if(t==='w')tuZ(tu+1);if(t==='z')tuZ(tu-1);if(t==='x')tuEnde()};addEventListener('resize',tuP);addEventListener('keydown',tuK,true);tuZ(0)}
+function tuEnde(){tu=-1;$('tut')?.remove();removeEventListener('resize',tuP);removeEventListener('keydown',tuK,true);show('karte');say('Das Tutorial findest du unter «Mehr»')}
+const tuK=e=>{if(e.key==='Escape'){e.stopPropagation();tuEnde()}else if(e.key==='ArrowRight')tuZ(tu+1);else if(e.key==='ArrowLeft'&&tu)tuZ(tu-1)};
+function tuZ(i){if(i>=TOUR.length)return tuEnde();tu=i;const[v,s,t,x]=TOUR[i],e=i===TOUR.length-1;show(v);
+  $('tut').querySelector('.bl').innerHTML=`<div class="sub">Schritt ${i+1} von ${TOUR.length}</div><h2>${esc(t)}</h2><p>${esc(x)}</p><div class="bar"><i style="width:${(i+1)/TOUR.length*100}%"></i></div><div class="acts">${i?'<button class="btn" data-u="z">Zurück</button>':'<button class="btn" data-u="x">Überspringen</button>'}<button class="btn p" data-u="w">${e?'Fertig':'Weiter'}</button></div>`;
+  const z=s&&document.querySelector(s);if(z&&v!=='karte')z.scrollIntoView({block:'center'});tuP();$('tut').querySelector('[data-u=w]').focus({preventScroll:true})}
+function tuP(){const d=$('tut');if(!d)return;const l=d.querySelector('.loch'),b=d.querySelector('.bl'),z=TOUR[tu][1]&&document.querySelector(TOUR[tu][1]),r=z&&z.id!=='cv'&&z.getBoundingClientRect(),V=innerHeight,h=b.offsetHeight;
+  if(!r||!r.width){const c=z?.id==='cv'?[innerWidth/2,V*.3,44]:[innerWidth/2,V/2,0];Object.assign(l.style,{left:c[0]-c[2]+'px',top:c[1]-c[2]+'px',width:c[2]*2+'px',height:c[2]*2+'px',borderRadius:c[2]?'50%':'16px',outlineWidth:c[2]?'3px':'0'});b.style.top=Math.max(12,c[2]?V*.3+70:(V-h)/2)+'px';return}
+  const x=Math.max(4,r.left-6),y=Math.max(4,r.top-6),w=Math.min(innerWidth-4,r.right+6)-x,o=Math.min(V-4,r.bottom+6);Object.assign(l.style,{left:x+'px',top:y+'px',width:w+'px',height:o-y+'px',borderRadius:'16px',outlineWidth:'3px'});
+  b.style.top=(o+h+16<V?o+14:y-h-14>8?y-h-14:Math.max(12,Math.min(V*.3-h/2,V-h-12)))+'px'}
 chips();theme(ls.g('theme','auto'));show('karte');load();
 }
