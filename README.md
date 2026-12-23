@@ -30,6 +30,16 @@ Unter «Mehr» lässt sich eine eigene Kartendatei laden. Sie bleibt auf dem Ger
 - Weitere Quellen stehen in der App unter «Mehr».
 - Spielbilder werden von der Quellseite geladen und liegen nicht in diesem Verzeichnis.
 
+## Rückmeldungen
+
+In der App unter «Mehr», «Rückmeldung», oder als [Issue](https://github.com/zaddyp/gator-guide/issues).
+
+## Copyright
+
+© 2026 @zaddyp. Alle Rechte vorbehalten. Das gilt für Programm, Gestaltung, eigene Zeichnungen und eigene Texte. Für Inhalte Dritter gelten die Angaben unter «Daten» und die Lizenzen in `LIZENZEN.txt`. Nutzung nur privat und nicht kommerziell.
+
+Grand Theft Auto, GTA VI, Figuren, Orte, Logos und Bilder des Spiels sind geistiges Eigentum von Take-Two Interactive und Rockstar Games.
+
 ## Rechtlicher Hinweis
 
 Privates, nicht kommerzielles Fanprojekt für den persönlichen Gebrauch. Keine Verbindung zu Rockstar Games, Take-Two Interactive, Sony oder Meta. Alle Angaben ohne Gewähr, Nutzung auf eigene Verantwortung. Soweit gesetzlich zulässig, wird jede Haftung ausgeschlossen. Namen, Marken und Spielbilder gehören ihren Rechteinhabern.

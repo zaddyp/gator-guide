@@ -1,5 +1,6 @@
 /* Texte rund um die App: Versionsverlauf, Neuigkeiten, Tutorial und Anleitung */
 const VERLAUF=[
+{v:'1.15.0',d:'2026-12-23',t:['Neu: Rückmeldung senden unter «Mehr», durch Teilen, Kopieren oder als Meldung auf GitHub','Neu: Haftungsausschluss, Copyright, Datenschutz, Marken und alle Quellen stehen gebündelt zuunterst bei «Mehr»','Die Lizenztexte der freien Bestandteile lassen sich in der App lesen']},
 {v:'1.14.0',d:'2026-12-23',t:['Neu: 49 weitere Plätze für eigene Symbole: Figuren der Nebenmissionen, Pokale, Waffen und Teile, weitere Handy-Apps, Akkustände und Atemluft','Die vier Beziehungsstufen und ihre Zeichen erscheinen in der Anleitung grösser','Die Übersicht der Symbole erklärt jetzt auch Waffen und alle Apps auf dem Handy']},
 {v:'1.13.0',d:'2026-12-23',t:['Neu: Unterreiter «Nebenmissionen» bei «Story», mit allen Reihen der Strangers & Freaks und den geheimen Questreihen','Neu: Filter für alle, jetzt mögliche, offene und erledigte Reihen, dazu eine eigene Suche','«Hilfe» enthält nur noch Anleitungen und Videos. Die Suche dort findet auch Nebenmissionen']},
 {v:'1.12.0',d:'2026-12-23',t:['Neu: 25 Reihen der Strangers & Freaks mit eigenem Eintrag unter «Hilfe», darunter Yago, Kirk, Kyle, Billy und Pilot Pete','Neu: Jede Mission einer Reihe hat ein Häkchen, dazu Auslöser, Ablauf, Frist und Belohnung','Neu: Übersicht mit Teilfortschritt pro Reihe und dem Stand für die Trophäe','Neu: Bei den geheimen Questreihen lässt sich jeder Schritt abhaken']},
@@ -18,6 +19,7 @@ const VERLAUF=[
 {v:'1.0.0',d:'2026-12-22',t:['Erste Version: Karte in 2D und 3D, Routen, Kartensets, Missionen, 55 Trophäen, Anleitungen und Videos']}];
 /* Neuigkeiten beim Start: Version, Symbol, Titel, Text, Ziel, Knopf */
 const NEUES=[
+['1.15.0','megaphone','Rückmeldung senden','Fehler, falsche Fundorte und Ideen meldest du unter «Mehr». Zuunterst stehen dort neu auch Datenschutz, Copyright und alle Quellen.','info','Zu «Mehr»'],
 ['1.14.0','shapes','Mehr Plätze für eigene Symbole','Neu lassen sich auch Figuren, Pokale, Waffen und weitere Handy-Apps ersetzen. Lade dazu unter «Mehr» deine neue Symboldatei.','sy','Zu den Symbolen'],
 ['1.13.0','flag','Nebenmissionen bei «Story»','Strangers & Freaks und geheime Questreihen haben einen eigenen Unterreiter. Mit «Jetzt» siehst du, was sich gerade lohnt. Unter «Hilfe» bleiben die Anleitungen.','nb','Zu den Nebenmissionen'],
 ['1.12.0','list-checks','Jede Reihe mit Häkchen','Alle Strangers & Freaks haben jetzt einen eigenen Eintrag. Hake die Missionen einzeln ab und sieh, wie weit du in jeder Reihe bist.','a:fremde','Zur Übersicht'],
@@ -80,7 +82,7 @@ const TOUR=[
 ['info','#bk','Sicherung','Erstell ab und zu eine Sicherung, vor allem vor einem Gerätewechsel. Häkchen, Notizen und Punkte lassen sich überall wieder einlesen.'],
 ['info','#pkB','Eigene Kartendatei','Hast du eine private Kartendatei, lädst du sie hier. Sie bleibt auf deinem Gerät.'],
 ['info','#sy','Eigene Symbole','Genauso liest du eigene Bilder für Trophäen und Symbole ein.'],
-['info','#hz','Hilfe zur App','Hier startest du dieses Tutorial neu und findest Anleitung, Neuigkeiten und Versionsverlauf.']]],
+['info','#hz','Hilfe zur App','Hier startest du dieses Tutorial neu und findest Anleitung, Neuigkeiten und Versionsverlauf. Mit «Rückmeldung» meldest du Fehler und Ideen.']]],
 ['Losspielen','signpost',[
 ['story','#lfd .lks','Vor der ersten Mission','Öffne den Leitfaden zu Kapitel 1. Er sagt dir, was du vor Lucias Ankunft und vor dem Kapitelende erledigen musst.','lf'],
 ['story','','Im Spiel','Speichere nach dem Prolog von Hand und leg für jedes Kapitel einen eigenen Spielstand an. Missionen lassen sich nicht wiederholen.','lf'],
@@ -99,4 +101,5 @@ const HANDBUCH=[
 ['book-open','Anleitungen',['Unter «Hilfe» stehen alle Anleitungen. Nebenmissionen und geheime Questreihen findest du bei «Story», «Nebenmissionen». Ein Tipp auf «Zum Standort» öffnet die Karte an der genauen Stelle.','Öffnest du einen Punkt, eine Mission oder eine Trophäe mit passender Anleitung, führt dich ein Knopf dorthin.','Angaben ohne offizielle Quelle, etwa zu Fahndungsstufen, sind als Beobachtungen gekennzeichnet.']],
 ['shapes','Eigene Symbole',['Unter «Mehr» lädst du eine Symboldatei oder einzelne Bilder. Eine neue Datei ergänzt und ersetzt die vorhandenen Bilder. «Ansehen und ändern» zeigt alle Symbole, ein Tipp ersetzt eines.','Einzelne Bilder ordnet die App nach dem Dateinamen zu, zum Beispiel «Hot Together.png» oder «t35.png».','Mit «Als Datei sichern» gibst du deine Auswahl privat weiter. In der normalen Sicherung sind die Bilder nicht enthalten.']],
 ['save','Sicherung',['Die Sicherung enthält Häkchen, eigene Punkte, Videos, Zahlen, Merkzettel und Sitzungen, aber keine Fotos, keine Kartendatei und keine eigenen Symbole.','Beim Einlesen wird ergänzt, nichts wird gelöscht.']],
+['megaphone','Rückmeldung und Rechtliches',['Unter «Mehr» schickst du mit «Rückmeldung» Fehler, Ideen und Fragen. Die App bereitet den Text vor, verschicken musst du ihn selbst.','Haftungsausschluss, Copyright, Datenschutz, Marken und Quellen stehen zuunterst bei «Mehr».']],
 ['layers','Eigene Kartendatei',['Unter «Mehr» lädst du eine eigene Kartendatei. Der Knopf «Detailkarte» über der Karte wechselt zwischen ihr und der eingebauten Karte.','Öffne die ZIP-Datei auf dem iPhone nicht vorher, sonst wird sie entpackt.','Enthält die Datei Höhen, zeigt die 3D-Ansicht Berge und Hügel. Ruckelt die Karte, schaltest du sie mit «Berge in 3D» aus.']]];
