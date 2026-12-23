@@ -1,6 +1,6 @@
 {
 /* Ältere, zwischengespeicherte Seite mit neuem Code: Seite frisch holen und einmal neu starten */
-if(!document.getElementById('vkopf')){let n=0;try{n=+sessionStorage.neu||0;sessionStorage.neu=n+1}catch{n=9}if(n<2)Promise.allSettled(['./','index.html'].map(f=>fetch(f,{cache:'reload'}))).then(()=>location.reload());throw Error('Seite veraltet')}
+if(!document.getElementById('pkH')){let n=0;try{n=+sessionStorage.neu||0;sessionStorage.neu=n+1}catch{n=9}if(n<2)Promise.allSettled(['./','index.html'].map(f=>fetch(f,{cache:'reload'}))).then(()=>location.reload());throw Error('Seite veraltet')}
 const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),nf=n=>n.toLocaleString('de-CH');
 // Schlüssel: [Name, Farbe, Symbol (24er-Raster), Gruppe, 100-%-Vorgabe]
 const K={
@@ -151,7 +151,7 @@ $('fb').onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.da
 $('fb').onchange=e=>{const m={fa:'a',fv:'v',fs:'s'}[e.target.id];if(m){F[m]=e.target.value;if(m==='s'&&F.s)F.on.add('card');refresh()}};
 
 /* ---- Eigene Kartendatei ----
-   ZIP ohne Kompression: karte.json {app:'gator-guide',art:'karte',v:1,name,min,max,meer} und Kacheln z/x/y.jpg, dazu freiwillig bauten.json.
+   ZIP ohne Kompression: karte.json {app:'gator-guide',art:'karte',v:1,name,min,max,meer} und Kacheln z/x/y.jpg, dazu freiwillig bauten.json und hoehen.json mit hoehen.bin.
    Eine Kachel deckt 256/2^z Karteneinheiten ab. Die Datei bleibt als Ganzes auf dem Gerät, Kacheln werden einzeln daraus gelesen. */
 let pk=null,pkOn=ls.g('pkOn',true);const tiles=new Map(),busy=new Set();
 async function readPack(f){const tail=Math.min(f.size,65557),e=new DataView(await f.slice(f.size-tail).arrayBuffer());let o=tail-22;while(o>=0&&e.getUint32(o,true)!==0x06054b50)o--;if(o<0)throw 0;
@@ -164,7 +164,16 @@ async function readPack(f){const tail=Math.min(f.size,65557),e=new DataView(awai
       (j.bahn||[]).forEach(g=>haus.push({g,b:kasten(g),h:.27,z:.225,s:'b'}));
       for(const p of(j.pfeiler||[]).flat().reduce((a,v,i)=>(i%2?a[a.length-1].push(v):a.push([v]),a),[])){const e=.035,g=[[p[0]-e,p[1]-e,p[0]+e,p[1]-e,p[0]+e,p[1]+e,p[0]-e,p[1]+e]];haus.push({g,b:kasten(g),h:.225,s:'b'})}if(j.baum)haus.baum=j.baum}
     else if(ix.has('gebaeude.json'))haus=(await js('gebaeude.json')).map(([h,...g])=>({g,b:kasten(g),h}))}catch{haus=null}
-  return{...k,haus,min:m.min,max:m.max,name:String(m.name||'Detailkarte').slice(0,40),meer:/^#[0-9a-f]{6}$/i.test(m.meer)?m.meer:''}}
+  /* freiwillig für Berge: hoehen.json {x,y,b,h,q,f} und hoehen.bin (Uint16, kleinstes Byte zuerst): b mal h Werte ab Punkt x,y mit q Werten je Karteneinheit, Meter über Meer = Wert / f */
+  let berg=null;try{if(ix.has('hoehen.json')){const j=await js('hoehen.json'),r=new DataView(await(await part1(k,'hoehen.bin')).arrayBuffer()),n=j.b*j.h;if(!(j.b>1&&j.h>1&&j.b<=2048&&j.h<=2048&&j.q>0&&j.f>0&&r.byteLength===n*2))throw 0;
+      const d=new Float32Array(n);for(let i=0;i<n;i++)d[i]=r.getUint16(2*i,true)/j.f/32;berg=grob({x:+j.x,y:+j.y,b:j.b,h:j.h,q:+j.q,d})}}catch{berg=null}
+  return{...k,haus,berg,min:m.min,max:m.max,name:String(m.name||'Detailkarte').slice(0,40),meer:/^#[0-9a-f]{6}$/i.test(m.meer)?m.meer:''}}
+/* Grobes Raster (8 Einheiten): Höchstwert für den sichtbaren Ausschnitt, geglättetes Mittel für die Höhe der Kamera */
+function grob(f){const s=Math.round(8*f.q),b=Math.ceil(f.b/s),h=Math.ceil(f.h/s),m=new Float32Array(b*h),t=new Float32Array(b*h),c=new Float32Array(b*h);f.d.forEach((v,i)=>{const k=Math.floor(Math.floor(i/f.b)/s)*b+Math.floor(i%f.b/s);t[k]+=v;c[k]++;if(v>m[k])m[k]=v});
+  const g=t.map((_,i)=>{let a=0,n=0;const x=i%b,y=Math.floor(i/b);for(let Y=y-1;Y<=y+1;Y++)for(let X=x-1;X<=x+1;X++)if(X>=0&&Y>=0&&X<b&&Y<h){a+=t[Y*b+X]/c[Y*b+X];n++}return a/n});return{...f,grob:{x:f.x,y:f.y,b,h,q:f.q/s,d:g},max:m}}
+const wert=(f,x,y)=>{const u=(x-f.x)*f.q-.5,v=(y-f.y)*f.q-.5,i=Math.floor(u),j=Math.floor(v);if(i<0||j<0||i>f.b-2||j>f.h-2)return 0;const a=u-i,b=v-j,k=j*f.b+i,d=f.d;return(d[k]*(1-a)+d[k+1]*a)*(1-b)+(d[k+f.b]*(1-a)+d[k+f.b+1]*a)*b};
+/* Berge gelten nur in der 3D-Ansicht der eigenen Karte */
+let bergAn=ls.g('bergAn',true);const berge=()=>cam.t<1&&pk&&pkOn&&bergAn&&pk.berg&&window.Drei?.geht()?pk.berg:null,meter=(x,y)=>pk&&pkOn&&pk.berg?Math.round(wert(pk.berg,x,y)*32):null;
 async function part1({f,ix},n){const[o,s]=ix.get(n),h=new DataView(await f.slice(o,o+30).arrayBuffer()),a=o+30+h.getUint16(26,true)+h.getUint16(28,true);return f.slice(a,a+s,'image/jpeg')}
 function tile(n){const t=tiles.get(n);if(t){tiles.delete(n);tiles.set(n,t);return t}
   if(pk.ix.has(n)&&!busy.has(n)&&busy.size<24){const k=pk;busy.add(n);part1(k,n).then(createImageBitmap).then(b=>{if(k!==pk)return b.close();tiles.set(n,b);loaded++;while(tiles.size>280){const[a,c]=tiles.entries().next().value;tiles.delete(a);c.close()}}).catch(()=>k.ix.delete(n)).finally(()=>{busy.delete(n);draw()})}}
@@ -177,10 +186,23 @@ function roofTex(x0,y0,x1,y1){const s=Math.max(x1-x0,y1-y0),in_=rt.s&&x0>=rt.x&&
 function ground(x0,y0,x1,y1,cx=cv.getContext('2d'),q=cam.z*dpr){const l=Math.max(pk.min,Math.min(pk.max,Math.round(Math.log2(q)))),u=256/2**l,e=.4*dpr/q;
   for(let y=Math.floor(y0/u);y*u<y1;y++)for(let x=Math.floor(x0/u);x*u<x1;x++){const n=`${l}/${x}/${y}.jpg`;if(!pk.ix.has(n))continue;const t=tile(n);if(t){cx.drawImage(t,x*u,y*u,u+e,u+e);continue}
     for(let d=1;l-d>=pk.min;d++){const q=2**d,X=Math.floor(x/q),Y=Math.floor(y/q),a=tiles.get(`${l-d}/${X}/${Y}.jpg`)||(l-d===pk.min&&tile(`${l-d}/${X}/${Y}.jpg`));if(a){const w=a.width/q;cx.drawImage(a,(x-X*q)*w,(y-Y*q)*w,w,w,x*u,y*u,u+e,u+e);break}}}}
+/* Boden als Bild in Blickrichtung für das Gelände. Bleibt beim Verschieben gültig, solange der Ausschnitt reicht */
+const lt={c:null};
+function landTex(ob,un_){const z=cam.z,d=Math.min(dpr,2),kv=Math.max(cam.t,.7),c=Math.cos(cam.r),s=Math.sin(cam.r),b=W/z,v0=-(H/2+ob)/z/cam.t,h=(H+ob+un_)/z/cam.t;
+  /* Beim Verschieben genau, beim Drehen und Zoomen kurz mit dem alten Bild weiter, damit die Bewegung flüssig bleibt */
+  if(lt.c&&lt.pk===pk&&lt.kv===kv&&z/lt.z<1.3&&z/lt.z>.75){const C=Math.cos(lt.r),S=Math.sin(lt.r),da=[[-b/2,v0],[b/2,v0],[-b/2,v0+h],[b/2,v0+h]].every(([u,v])=>{const x=u*c+v*s+cam.x-lt.x,y=v*c-u*s+cam.y-lt.y,U=x*C-y*S,V=x*S+y*C;return U>=lt.u&&U<=lt.u+lt.b&&V>=lt.v&&V<=lt.v+lt.h}),gleich=lt.r===cam.r&&lt.z===z;
+    if(da&&gleich&&lt.n===loaded)return{...lt,neu:false};if(da&&performance.now()-lt.t<220){clearTimeout(lt.w);lt.w=setTimeout(draw,230);return{...lt,neu:false}}}
+  const B=b*1.16,V=h*1.12,q=Math.min(z*d,4096/B,4096/(V*kv)),w=Math.ceil(B*q),k=Math.ceil(V*q*kv);lt.c??=document.createElement('canvas');if(lt.c.width!==w||lt.c.height!==k){lt.c.width=w;lt.c.height=k}
+  Object.assign(lt,{x:cam.x,y:cam.y,r:cam.r,z,kv,pk,u:-B/2,v:v0-h*.06,b:B,h:V,n:loaded,t:performance.now()});
+  const g=lt.c.getContext('2d'),e=(u,v)=>[u*c+v*s+cam.x,v*c-u*s+cam.y],E=[e(lt.u,lt.v),e(lt.u+B,lt.v),e(lt.u,lt.v+V),e(lt.u+B,lt.v+V)],X=E.map(v=>v[0]),Y=E.map(v=>v[1]);g.setTransform(1,0,0,1,0,0);g.fillStyle=pk.meer||col.sea;g.fillRect(0,0,w,k);
+  g.setTransform(q*c,q*s*kv,-q*s,q*c*kv,(-(cam.x*c-cam.y*s)-lt.u)*q,(-(cam.x*s+cam.y*c)-lt.v)*q*kv);ground(Math.min(...X),Math.min(...Y),Math.max(...X),Math.max(...Y),g,q);return{...lt,neu:true}}
 const idb=fn=>new Promise((ok,no)=>{const q=indexedDB.open('gator-guide',1);q.onupgradeneeded=()=>q.result.createObjectStore('datei');q.onerror=()=>no(q.error);q.onsuccess=()=>{const t=q.result.transaction('datei','readwrite'),r=fn(t.objectStore('datei'));t.oncomplete=()=>{q.result.close();ok(r?.result)};t.onerror=t.onabort=()=>{q.result.close();no(t.error)}}});
 const usePack=k=>{pk=k;tiles.forEach(b=>b.close());tiles.clear();pkInfo();chips();draw()};
-function pkInfo(t){$('pkT').textContent=t||(pk?`«${pk.name}» ist geladen, ${nf(Math.round(pk.f.size/1e6))} MB. Sie liegt nur auf diesem Gerät.`:'Lade eine Kartendatei, die du selbst erstellt oder privat erhalten hast. Sie bleibt auf diesem Gerät und wird nirgends hochgeladen.');$('pkB').textContent=pk?'Andere Datei wählen':'Kartendatei wählen';$('pkX').hidden=!pk}
+function pkInfo(t){$('pkT').textContent=t||(pk?`«${pk.name}» ist geladen, ${nf(Math.round(pk.f.size/1e6))} MB. Sie liegt nur auf diesem Gerät.`:'Lade eine Kartendatei, die du selbst erstellt oder privat erhalten hast. Sie bleibt auf diesem Gerät und wird nirgends hochgeladen.');$('pkB').textContent=pk?'Andere Datei wählen':'Kartendatei wählen';$('pkX').hidden=!pk;$('pkH').hidden=!pk?.berg;$('pkHa').textContent=`Berge in 3D: ${bergAn?'an':'aus'}`;$('pkHa').setAttribute('aria-pressed',bergAn)}
 $('pkB').onclick=()=>$('pkF').click();
+$('pkHa').onclick=()=>{bergAn=!bergAn;ls.s('bergAn',bergAn);pkInfo();draw()};
+/* Springt in 3D zum höchsten Punkt der Datei */
+$('pkHz').onclick=()=>{const f=pk?.berg;if(!f)return;bergAn=pkOn=true;ls.s('bergAn',true);ls.s('pkOn',true);pkInfo();chips();close();show('karte');if(cam.t===1)$('d3').onclick();const i=f.d.reduce((m,v,i)=>v>f.d[m]?i:m,0);Object.assign(cam,{x:f.x+(i%f.b+.5)/f.q,y:f.y+(Math.floor(i/f.b)+.5)/f.q,z:7,t:.4});draw()};
 $('pkF').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;pkInfo('Datei wird geprüft …');let k;try{k=await readPack(f)}catch{pkInfo();return say('Das ist keine Kartendatei für diese App')}
   pkOn=true;ls.s('pkOn',true);let kept=true;pkInfo('Datei wird gespeichert …');try{await idb(s=>s.put(f,'karte'));navigator.storage?.persist?.().catch(()=>{})}catch{kept=false}
   usePack(k);if(!kept)pkInfo(`«${k.name}» ist geladen, konnte aber nicht gespeichert werden. Sie gilt nur, bis du die App schliesst.`);show('karte');say('Detailkarte ist aktiv')};
@@ -189,12 +211,17 @@ const loadPack=async()=>{try{const f=await idb(s=>s.get('karte'));if(f)usePack(a
 
 /* ---- Karte ---- */
 /* Missionen am selben Ort werden als Ring um den Startpunkt gezeichnet (p.f in Bildpunkten) */
-const px=p=>{if(p.f){const q=pos(p),k=Math.min(1,cam.z/5);return[q[0]+p.f[0]*k,q[1]+p.f[1]*k]}return pos(p)},pos=p=>{const x=p.x-cam.x,y=p.y-cam.y,c=Math.cos(cam.r),s=Math.sin(cam.r);return[(x*c-y*s)*cam.z+W/2,(x*s+y*c)*cam.z*cam.t+H/2]},un=(X,Y)=>{const a=(X-W/2)/cam.z,b=(Y-H/2)/cam.z/cam.t,c=Math.cos(cam.r),s=Math.sin(cam.r);return[a*c+b*s+cam.x,b*c-a*s+cam.y]};
-const pan=(dx,dy)=>{const[a,b]=un(W/2-dx,H/2-dy);cam.x=a;cam.y=b;draw()};
+const px=p=>{if(p.f){const q=pos(p),k=Math.min(1,cam.z/5);return[q[0]+p.f[0]*k,q[1]+p.f[1]*k]}return pos(p)},pos=p=>{const x=p.x-cam.x,y=p.y-cam.y,c=Math.cos(cam.r),s=Math.sin(cam.r),f=berge();return[(x*c-y*s)*cam.z+W/2,(x*s+y*c)*cam.z*cam.t+H/2-(f?(wert(f,p.x,p.y)-wert(f.grob,cam.x,cam.y))*steil():0)]};
+/* un0: Bildpunkt auf der Ebene der Bildmitte. un: Stelle am Boden, bei Bergen die vorderste, die der Blick trifft */
+const steil=()=>Math.sqrt(1-cam.t*cam.t)*cam.z,un0=(X,Y)=>{const a=(X-W/2)/cam.z,b=(Y-H/2)/cam.z/cam.t,c=Math.cos(cam.r),s=Math.sin(cam.r);return[a*c+b*s+cam.x,b*c-a*s+cam.y]},
+  un=(X,Y)=>{const f=berge();if(!f)return un0(X,Y);const g=wert(f.grob,cam.x,cam.y),k=steil(),bei=h=>un0(X,Y+(h-g)*k),frei=h=>wert(f,...bei(h))<h;let o=Math.max(...f.max)+.1,u=o;while(u>0&&frei(u)){o=u;u-=.15}if(u<=0)return bei(0);for(let i=0;i<8;i++){const m=(o+u)/2;frei(m)?o=m:u=m}return bei(u)};
+const pan=(dx,dy)=>{const[a,b]=un0(W/2-dx,H/2-dy);cam.x=a;cam.y=b;draw()};
+/* Führt eine Änderung der Kamera aus und hält die Stelle unter dem Finger fest */
+const halte=(X,Y,fn)=>{const[x,y]=un(X,Y);fn();for(let i=0;i<(berge()?6:1);i++){const a=un0(...pos({x,y})),b=un0(X,Y);cam.x+=a[0]-b[0];cam.y+=a[1]-b[1]}draw()};
 const fit=()=>{const h=Math.max(H-150,H*.6);cam={...cam,r:0,x:398,y:500-(H-h)/6,z:Math.min(W/400,h/560)};draw()};
 const clampCam=()=>{cam.z=Math.max(.4,Math.min(60,cam.z));cam.x=Math.max(170,Math.min(640,cam.x));cam.y=Math.max(210,Math.min(785,cam.y))};
 const mix=(a,f)=>{const n=parseInt(a.slice(1),16);return'rgb('+[n>>16,n>>8&255,n&255].map(v=>Math.round(v*f)).join()+')'};
-function solid(x0,y0,x1,y1){if(window.Drei?.zeichne({cx,W,H,dpr,cam,layers,haus:pk&&pkOn&&pk.haus||layers.building||[],x0,y0,x1,y1,nacht:dark(),boden:pk&&pkOn?roofTex:null,wieder:draw}))return;
+function solid(x0,y0,x1,y1,land){if(window.Drei?.zeichne({cx,W,H,dpr,cam,layers,haus:pk&&pkOn&&pk.haus||layers.building||[],x0,y0,x1,y1,nacht:dark(),boden:pk&&pkOn?roofTex:null,wieder:draw,land,nahe:cam.z>=3.5}))return true;if(land)return false;
   cx.setTransform(dpr,0,0,dpr,0,0);const up=Math.sqrt(1-cam.t*cam.t)*cam.z,L=[];
   for(const b of layers.building||[])if(b.b[0]<x1&&b.b[2]>x0&&b.b[1]<y1&&b.b[3]>y0)L.push([px({x:(b.b[0]+b.b[2])/2,y:(b.b[1]+b.b[3])/2})[1],b]);
   L.sort((a,b)=>a[0]-b[0]);cx.lineWidth=.7;cx.lineJoin='round';
@@ -208,9 +235,12 @@ let raf=0;const draw=()=>{raf||=requestAnimationFrame(paint)};
 function paint(){raf=0;if(!W)return;clampCam();const z=cam.z;
   cx.setTransform(dpr,0,0,dpr,0,0);const own=pk&&pkOn;cx.fillStyle=own&&pk.meer||col.sea;cx.fillRect(0,0,W,H);
   if(layers){const t=dpr*z;const c=Math.cos(cam.r),s=Math.sin(cam.r),k=cam.t;cx.setTransform(t*c,t*s*k,-t*s,t*c*k,dpr*(W/2-(cam.x*c-cam.y*s)*z),dpr*(H/2-(cam.x*s+cam.y*c)*z*k));
-    const q=[un(0,0),un(W,0),un(0,H+(k<1?160:0)),un(W,H+(k<1?160:0))],x0=Math.min(...q.map(v=>v[0])),x1=Math.max(...q.map(v=>v[0])),y0=Math.min(...q.map(v=>v[1])),y1=Math.max(...q.map(v=>v[1]));
+    /* Mit Bergen reicht der Ausschnitt weiter: Hohes ragt von unten ins Bild, Tiefes sinkt von oben hinein */
+    const f=berge(),basis=f?wert(f.grob,cam.x,cam.y):0,ecke=(o,u)=>{const q=[un0(0,-o),un0(W,-o),un0(0,H+u),un0(W,H+u)],X=q.map(v=>v[0]),Y=q.map(v=>v[1]);return[Math.min(...X),Math.min(...Y),Math.max(...X),Math.max(...Y)]};let ob=0,un_=k<1?160:0;
+    if(f){ob=basis*steil();const gipfel=([a,b,c,d])=>{const g=f.grob,I=v=>Math.floor((v-g.x)*g.q),J=v=>Math.floor((v-g.y)*g.q);let m=0;for(let y=Math.max(0,J(b));y<=Math.min(g.h-1,J(d));y++)for(let x=Math.max(0,I(a));x<=Math.min(g.b-1,I(c));x++)m=Math.max(m,f.max[y*g.b+x]);return m};let m=Math.max(...f.max);for(let i=0;i<3;i++)m=gipfel(ecke(ob,Math.max(0,m-basis)*steil()));un_=Math.max(0,m-basis)*steil()+4;ob+=4}
+    const[x0,y0,x1,y1]=ecke(ob,un_);
     const each=(name,fn)=>{for(const g of layers[name]||[])if(g.b[0]<x1&&g.b[2]>x0&&g.b[1]<y1&&g.b[3]>y0)fn(g.p)};
-    if(own){ground(x0,y0,x1,y1);if(k<1&&z>=3.5)solid(x0,y0,x1,y1)}else{
+    if(f){if(!solid(x0,y0,x1,y1,{feld:f,basis,hoehe:(x,y)=>wert(f,x,y),bild:landTex(ob,un_)}))return draw()}else if(own){ground(x0,y0,x1,y1);if(k<1&&z>=3.5)solid(x0,y0,x1,y1)}else{
     cx.fillStyle=col.shallow;each('shallow',p=>cx.fill(p,'evenodd'));
     cx.strokeStyle=col.edge;cx.lineWidth=1.6/z;cx.lineJoin='round';cx.fillStyle=col.land;each('land',p=>{cx.stroke(p);cx.fill(p,'evenodd')});
     for(const n of['urban','park','sand']){cx.fillStyle=col[n];each(n,p=>cx.fill(p,'evenodd'))}
@@ -237,7 +267,7 @@ function paint(){raf=0;if(!W)return;clampCam();const z=cam.z;
   if(z>17){cx.textAlign='center';cx.lineJoin='round';cx.font='500 12px -apple-system,Segoe UI,Roboto,sans-serif';const used=[];for(const l of pois){const[x,y]=px(l);if(x<-40||x>W+40||y<0||y>H)continue;const w=cx.measureText(l.n).width/2+4;if(used.some(u=>Math.abs(u[0]-x)<u[2]+w&&Math.abs(u[1]-y)<17))continue;used.push([x,y,w]);cx.lineWidth=3;cx.strokeStyle=col.halo;cx.strokeText(l.n,x,y+24);cx.fillStyle=col.lab;cx.globalAlpha=.8;cx.fillText(l.n,x,y+24);cx.globalAlpha=1}}
   cx.textAlign='center';cx.lineJoin='round';for(const l of labels){const m=/^(Vice City|Port Gellhorn|Ambrosia|Key Lento)$/.test(l.n);if(l.q?z<3.2:!m&&z<1.4||z>9)continue;const[x,y]=px(l);if(x<-60||x>W+60)continue;cx.font=`600 ${m?16:l.q?14:13}px -apple-system,Segoe UI,Roboto,sans-serif`;cx.lineWidth=3.5;cx.strokeStyle=col.halo;cx.strokeText(l.n,x,y);cx.fillStyle=col.lab;cx.fillText(l.n,x,y)}
   if(big){pins();nums()}if(ich){const[x,y]=pos(ich);cx.beginPath();cx.arc(x,y,19,0,7);cx.fillStyle='rgba(30,120,255,.22)';cx.fill();cx.beginPath();cx.arc(x,y,8.5,0,7);cx.fillStyle='#1e78ff';cx.fill();cx.lineWidth=3;cx.strokeStyle='#fff';cx.stroke()}if(sel)drawP(byId.get(sel.i)||sel,15,true)}
-const turn=(d,x=W/2,y=H/2)=>{const[a,b]=un(x,y);cam.r+=d;const[c,e]=un(x,y);cam.x+=a-c;cam.y+=b-e;draw()};const zoomAt=(f,x=W/2,y=H/2)=>{const[a,b]=un(x,y);cam.z*=f;clampCam();const[c,d]=un(x,y);cam.x+=a-c;cam.y+=b-d;draw()};
+const turn=(d,x=W/2,y=H/2)=>halte(x,y,()=>cam.r+=d),zoomAt=(f,x=W/2,y=H/2)=>halte(x,y,()=>{cam.z*=f;clampCam()});
 const ro=new ResizeObserver(()=>{const w=cv.clientWidth,h=cv.clientHeight;if(!w||!h)return;const first=!W;W=w;H=h;dpr=Math.min(3,devicePixelRatio||1);cv.width=W*dpr;cv.height=H*dpr;if(first)fit();draw()});ro.observe(cv);
 const pt=new Map();let moved=0,start=null,lang=0;
 const xy=e=>{const r=cv.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
@@ -654,7 +684,7 @@ function setIch(x,y,still){ich={x:+x.toFixed(2),y:+y.toFixed(2)};ls.s('ich',ich)
 let ort=null;
 /* Menü nach langem Drücken */
 function hier(x,y){ort={x,y};sel=null;const l=labels.reduce((a,b)=>dist(b,ort)<(a?dist(a,ort):40)?b:a,null),n=pois.reduce((a,b)=>dist(b,ort)<(a?dist(a,ort):2.5)?b:a,null);
-  $('sheet').hidden=false;$('sheet').innerHTML=`<div class="hd"><div><h2>${esc(n?.n||l?.n||'Diese Stelle')}</h2><div class="sub">${n&&l?esc(l.n)+', ':''}${ich?`${weit(dist(ich,ort)*32)} von deiner Position`:'Was möchtest du hier tun?'}</div></div><button class="x" data-a="x" aria-label="Schliessen">${X}</button></div><div class="acts"><button class="btn p" data-a="h1">Ich bin hier</button><button class="btn" data-a="h2">Funde in der Nähe</button><button class="btn" data-a="h3">Route ab hier</button><button class="btn" data-a="h4">Eigener Punkt</button>${ich?'<button class="btn bad" data-a="h5">Position löschen</button>':''}</div>`}
+  $('sheet').hidden=false;$('sheet').innerHTML=`<div class="hd"><div><h2>${esc(n?.n||l?.n||'Diese Stelle')}</h2><div class="sub">${n&&l?esc(l.n)+', ':''}${ich?`${weit(dist(ich,ort)*32)} von deiner Position`:'Was möchtest du hier tun?'}${meter(x,y)>0?`, etwa ${meter(x,y)} m über Meer`:''}</div></div><button class="x" data-a="x" aria-label="Schliessen">${X}</button></div><div class="acts"><button class="btn p" data-a="h1">Ich bin hier</button><button class="btn" data-a="h2">Funde in der Nähe</button><button class="btn" data-a="h3">Route ab hier</button><button class="btn" data-a="h4">Eigener Punkt</button>${ich?'<button class="btn bad" data-a="h5">Position löschen</button>':''}</div>`}
 function hierT(a){const o=ort;if(a==='h1'){close();setIch(o.x,o.y)}if(a==='h2'){setIch(o.x,o.y,true);close();begl()}if(a==='h3'){close();sel={x:o.x,y:o.y};$('rte').onclick()}if(a==='h4')form({x:+o.x.toFixed(2),y:+o.y.toFixed(2)});if(a==='h5'){ich=null;ls.s('ich',null);close();say('Position gelöscht')}}
 
 /* ---- Eigene Fotos: verkleinert in der Gerätedatenbank ---- */
@@ -723,7 +753,7 @@ $('mehrF').onclick=e=>go(e);
 const vnr=v=>String(v||'0').split('.').reduce((a,n)=>a*1000+(+n||0),0);
 function neuMaybe(){const v=VERLAUF[0].v,g=ls.g('nv','1.3.1');if(vnr(g)>=vnr(v))return;if(!an('news'))return ls.s('nv',v);const l=NEUES.filter(n=>vnr(n[0])>vnr(g));if(l.length)neu(l);else ls.s('nv',v)}
 function neu(l=NEUES){let i=0;const z=()=>{const n=l[i],e=i===l.length-1;$('dlB').innerHTML=`<div class="nw"><i>${ico(n[1])}</i><h2>${esc(n[2])}</h2><p>${esc(n[3])}</p>${n[4]?`<button class="btn" data-n="go">${esc(n[5])}</button>`:''}</div><div class="pkt" aria-label="${i+1} von ${l.length}">${l.map((_,k)=>`<i${k===i?' class="on"':''}></i>`).join('')}</div><div class="acts">${i?'<button class="btn" data-n="z">Zurück</button>':''}<button class="btn p" data-n="w">${e?'Fertig':'Weiter'}</button></div>`};
-  dlg('Neu in der App','',e=>{const n=e.target.closest('[data-n]')?.dataset.n;if(!n)return;if(n==='z')i--;if(n==='w'&&++i>=l.length)return dlZu();if(n==='go'){const g=l[i][4];dlZu();if(g==='bg'){show('karte');begl()}else if(g==='filter'){show('karte');$('bf').onclick()}else if(g==='stand'){S.sa='stand';show('sammeln')}else if(g==='vid'){S.hi='vid';show('hilfe')}else if(g==='gang'){showOn(['gang'])}else show(g);return}z();$('dlB').querySelector('[data-n=w]')?.focus()});ls.s('nv',VERLAUF[0].v);z()}
+  dlg('Neu in der App','',e=>{const n=e.target.closest('[data-n]')?.dataset.n;if(!n)return;if(n==='z')i--;if(n==='w'&&++i>=l.length)return dlZu();if(n==='go'){const g=l[i][4];dlZu();if(g==='bg'){show('karte');begl()}else if(g==='filter'){show('karte');$('bf').onclick()}else if(g==='stand'){S.sa='stand';show('sammeln')}else if(g==='vid'){S.hi='vid';show('hilfe')}else if(g==='gang'){showOn(['gang'])}else if(g==='pk'){show('info');$('pkT').scrollIntoView({block:'center'})}else show(g);return}z();$('dlB').querySelector('[data-n=w]')?.focus()});ls.s('nv',VERLAUF[0].v);z()}
 const verlauf=()=>dlg('Versionsverlauf',VERLAUF.map((v,i)=>`<div class="vl"><h3>${v.v} <small>${new Date(v.d+'T12:00').toLocaleDateString('de-CH',{day:'numeric',month:'long',year:'numeric'})}${i?'':', aktuell'}</small></h3><ul>${v.t.map(t=>`<li>${esc(t)}</li>`).join('')}</ul></div>`).join(''));
 const buch=()=>dlg('Anleitung zur App',HANDBUCH.map(([i,t,l])=>`<details class="panel"><summary><span class="gi">${ico(i)}</span><div><b>${esc(t)}</b></div></summary><div style="padding:0 16px 14px"><ul>${l.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div></details>`).join(''));
 $('hz').onclick=e=>{const h=e.target.dataset.h;if(h)({tut:tour,buch,neu:()=>neu(),verlauf})[h]()};
