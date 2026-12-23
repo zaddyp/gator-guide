@@ -24,6 +24,7 @@ Unter «Mehr» lässt sich eine eigene Kartendatei laden. Sie bleibt auf dem Ger
 - Zusätzliche Läden und Bars: [GTA6Help](https://github.com/clientswebynite-blip/gta6-leonida-data), CC BY 4.0.
 - Startpunkte der Missionen: Ortsangaben aus [Six Companion](https://github.com/m0rhua/six-companion) und [Paradrew](https://paradrew.com/en/gta-6/map/missions/), den Gebäuden der Karte zugeordnet.
 - 3D-Ansicht: eigene Darstellung (`drei.js`). Farben, Fenster, Dächer, Bäume und Höhen sind frei gestaltet oder geschätzt. Dreiecke: [earcut](https://github.com/mapbox/earcut), ISC-Lizenz.
+- Beute, Erträge und Codes (`beute.json`): in eigenen Worten zusammengetragen aus Codex HQ, MetaForge, Conquest Capped, Leonida Players, VI Field Guide und Timesaver, Links in der App.
 - Symbole: [Lucide](https://lucide.dev/license), ISC-Lizenz.
 - Weitere Quellen stehen in der App unter «Mehr».
 - Spielbilder werden von der Quellseite geladen und liegen nicht in diesem Verzeichnis.
