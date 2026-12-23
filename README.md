@@ -1,6 +1,6 @@
 # Gator Guide
 
-Inoffizielle Begleit-App zu GTA VI auf Deutsch: Fundort-Karte in 2D und 3D, Filter, Routen, Kartensets, Missionen, Leitfaden pro Kapitel, Trophäen, 100-%-Vorgaben, Anleitungen und eine eigene Videosammlung.
+Inoffizielle Begleit-App zu GTA VI auf Deutsch: Fundort-Karte in 2D und 3D, Filter, Routen, Kartensets, Missionen, Leitfaden pro Kapitel, Nebenmissionen, Trophäen, 100-%-Vorgaben, Anleitungen und eine eigene Videosammlung.
 
 Die App besteht aus statischen Dateien ohne Build-Schritt und läuft direkt auf GitHub Pages. Häkchen, eigene Punkte und Videos liegen nur im Browser des Geräts. Unter «Mehr» lassen sie sich sichern und wieder einlesen.
 

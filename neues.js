@@ -1,5 +1,6 @@
 /* Texte rund um die App: Versionsverlauf, Neuigkeiten, Tutorial und Anleitung */
 const VERLAUF=[
+{v:'1.13.0',d:'2026-12-23',t:['Neu: Unterreiter «Nebenmissionen» bei «Story», mit allen Reihen der Strangers & Freaks und den geheimen Questreihen','Neu: Filter für alle, jetzt mögliche, offene und erledigte Reihen, dazu eine eigene Suche','«Hilfe» enthält nur noch Anleitungen und Videos. Die Suche dort findet auch Nebenmissionen']},
 {v:'1.12.0',d:'2026-12-23',t:['Neu: 25 Reihen der Strangers & Freaks mit eigenem Eintrag unter «Hilfe», darunter Yago, Kirk, Kyle, Billy und Pilot Pete','Neu: Jede Mission einer Reihe hat ein Häkchen, dazu Auslöser, Ablauf, Frist und Belohnung','Neu: Übersicht mit Teilfortschritt pro Reihe und dem Stand für die Trophäe','Neu: Bei den geheimen Questreihen lässt sich jeder Schritt abhaken']},
 {v:'1.11.0',d:'2026-12-23',t:['Neu: Anleitung zu Yago mit Auslöser, Wartezeit und Frist für jeden seiner vier Aufträge, darunter «Bumper to Bumper»','Neu: Übersicht, wann welche Reihe der Strangers & Freaks erscheint, mit wem du sie spielst, welche abläuft und welche für die Trophäe zählt','Der Hinweis bei jeder Reihe richtet sich nach deinen abgehakten Missionen','Leitfaden zu Kapitel 3 und 4 genauer bei Yago und Shayna']},
 {v:'1.10.0',d:'2026-12-23',t:['Neu: Leitfaden pro Kapitel unter «Story», mit Fristen, bester Reihenfolge für Missionen und Nebenquests und allem, was warten kann','Neu: Jede Mission und der Begleiter zeigen, was du vorher erledigen solltest','Neu: vollständiges Tutorial in Kapiteln, das du einzeln öffnen und später fortsetzen kannst','Ausführliche Anleitung für den Instagram-Export mit Hilfe bei Problemen']},
@@ -16,6 +17,7 @@ const VERLAUF=[
 {v:'1.0.0',d:'2026-12-22',t:['Erste Version: Karte in 2D und 3D, Routen, Kartensets, Missionen, 55 Trophäen, Anleitungen und Videos']}];
 /* Neuigkeiten beim Start: Version, Symbol, Titel, Text, Ziel, Knopf */
 const NEUES=[
+['1.13.0','flag','Nebenmissionen bei «Story»','Strangers & Freaks und geheime Questreihen haben einen eigenen Unterreiter. Mit «Jetzt» siehst du, was sich gerade lohnt. Unter «Hilfe» bleiben die Anleitungen.','nb','Zu den Nebenmissionen'],
 ['1.12.0','list-checks','Jede Reihe mit Häkchen','Alle Strangers & Freaks haben jetzt einen eigenen Eintrag. Hake die Missionen einzeln ab und sieh, wie weit du in jeder Reihe bist.','a:fremde','Zur Übersicht'],
 ['1.11.0','hourglass','Wann kommt welcher Auftrag?','Zwei neue Anleitungen zeigen, wann Yago und die übrigen Strangers & Freaks erscheinen und was abläuft. Der Stand richtet sich nach deinen abgehakten Missionen.','a:yago','Yago öffnen'],
 ['1.10.0','signpost','Leitfaden pro Kapitel','Unter «Story» siehst du, was du vor jeder Mission und vor dem Kapitelende erledigen musst und wann sich Nebenquests lohnen. Spätere Kapitel bleiben verdeckt.','lf','Zum Leitfaden'],
@@ -51,11 +53,12 @@ const TOUR=[
 ['karte','#sheet','Routen','«Von A nach B» rechnet über Strassen, mit Distanz und geschätzter Zeit. Die Rundtour verbindet offene Funde.','route'],
 ['karte','.zoom','Kartenwerkzeuge','3D, Route, eigener Punkt, Zoom und ganze Karte. In 3D drehst du mit zwei Fingern.']]],
 ['Story und Leitfaden','flag',[
-['story','#st','Drei Ansichten','«Missionen» erklärt alle 91 Aufträge, «Leitfaden» sagt dir, was wann sinnvoll ist, «Trophäen» zeigt alle 55.','mis'],
+['story','#st','Vier Ansichten','«Missionen» erklärt alle 91 Aufträge, «Leitfaden» sagt dir, was wann sinnvoll ist, «Nebenmissionen» sammelt alle Reihen, «Trophäen» zeigt alle 55.','mis'],
 ['story','#k1','Missionen abhaken','Tippe auf eine Mission für Startpunkt, Ablauf und Tipps. Der Kreis rechts hakt sie ab. Danach weiss die App, wo du stehst.','mis'],
 ['story','#lfd .lks','Kapitel wählen','Der Leitfaden öffnet sich beim aktuellen Kapitel. Bist du schon weiter, wähle dein Kapitel und tippe auf «Ich bin schon hier».','lf'],
 ['story','#lfd .lfg','Vor Abschluss erledigen','Alles, was später nicht mehr geht, nach Frist geordnet. «Unbedingt» kommt zuerst, «Lohnt sich» ist Zugabe.','lf'],
 ['story','#lfd .lfr','Beste Reihenfolge','Die Etappen zeigen, wann du Missionen spielst und wann du sie für Nebenquests, Geld oder Sammeln unterbrichst.','lf'],
+['story','#neb .seg','Nebenmissionen','Alle Reihen von Yago bis Pilot Pete, mit Häkchen pro Mission. «Jetzt» richtet sich nach deinen erledigten Missionen.','neb'],
 ['story','#tro .panel','Trophäen','Hak ab, was du auf der PS5 erreicht hast. Zu vielen Trophäen gibt es eine passende Anleitung.','tro']]],
 ['Begleiter beim Spielen','gamepad-2',[
 ['karte','#bgl','Den Begleiter öffnen','Leg dein Gerät neben den Controller und tippe auf diesen Knopf.'],
@@ -68,7 +71,7 @@ const TOUR=[
 ['sammeln','#psGo','PS5-Abgleich','Ein Spielstand lässt sich nicht direkt auslesen. Fotografiere die Fortschrittsmenüs der PS5. Die App zeigt dir, welche, und hilft beim Übernehmen.','stand'],
 ['sammeln','#ziele','35 Vorgaben für 100 %','Trag hier die Zahlen aus dem Spiel ein und sieh, was für 100 % noch fehlt.','stand']]],
 ['Anleitungen und Videos','book-open',[
-['hilfe','#aq','Anleitungen','27 Anleitungen und 25 Auftragsreihen, zum Beispiel zu Fahndungssternen, Geld und versteckten Questreihen. Die Suche durchforstet alle Texte.','anl'],
+['hilfe','#aq','Anleitungen','22 Anleitungen, zum Beispiel zu Fahndungssternen, Geld und Banktresoren. Die Suche durchforstet alle Texte.','anl'],
 ['hilfe','#vf','Videos sammeln','Füg einen Link zu Instagram, YouTube oder TikTok ein. Die App ordnet ihn einem Thema zu.','vid'],
 ['hilfe','#igA > summary','Instagram-Sammlung','Du kannst eine ganze Sammlung übernehmen. Hier steht Schritt für Schritt, wie du sie aus Instagram exportierst.','ig']]],
 ['Sichern und anpassen','save',[
@@ -91,7 +94,7 @@ const HANDBUCH=[
 ['navigation','Deine Position',['Die App kann deine Position im Spiel nicht auslesen. Du setzt sie selbst mit langem Drücken.','Beim Abhaken springt sie zum Fund. Das lässt sich unter «Mehr» ausschalten.']],
 ['camera','Eigene Fotos',['Öffne einen Punkt und tippe auf «Foto». Screenshots der PS5 kommen am einfachsten über die PlayStation App auf dein Handy.','Fotos werden verkleinert und nur auf diesem Gerät gespeichert. Sie sind nicht Teil der Sicherung.']],
 ['clipboard-list','PS5-Abgleich',['Ein Spielstand der PS5 lässt sich nicht direkt auslesen. Fotografiere die Fortschrittsmenüs, die App zeigt dir welche, und übernimm die Zahlen.']],
-['book-open','Anleitungen',['Unter «Hilfe» stehen alle Anleitungen. Ein Tipp auf «Zum Standort» öffnet die Karte an der genauen Stelle.','Öffnest du einen Punkt, eine Mission oder eine Trophäe mit passender Anleitung, führt dich ein Knopf dorthin.','Angaben ohne offizielle Quelle, etwa zu Fahndungsstufen, sind als Beobachtungen gekennzeichnet.']],
+['book-open','Anleitungen',['Unter «Hilfe» stehen alle Anleitungen. Nebenmissionen und geheime Questreihen findest du bei «Story», «Nebenmissionen». Ein Tipp auf «Zum Standort» öffnet die Karte an der genauen Stelle.','Öffnest du einen Punkt, eine Mission oder eine Trophäe mit passender Anleitung, führt dich ein Knopf dorthin.','Angaben ohne offizielle Quelle, etwa zu Fahndungsstufen, sind als Beobachtungen gekennzeichnet.']],
 ['shapes','Eigene Symbole',['Unter «Mehr» lädst du eine Symboldatei oder einzelne Bilder. «Ansehen und ändern» zeigt alle Symbole, ein Tipp ersetzt eines.','Einzelne Bilder ordnet die App nach dem Dateinamen zu, zum Beispiel «Hot Together.png» oder «t35.png».','Mit «Als Datei sichern» gibst du deine Auswahl privat weiter. In der normalen Sicherung sind die Bilder nicht enthalten.']],
 ['save','Sicherung',['Die Sicherung enthält Häkchen, eigene Punkte, Videos, Zahlen, Merkzettel und Sitzungen, aber keine Fotos, keine Kartendatei und keine eigenen Symbole.','Beim Einlesen wird ergänzt, nichts wird gelöscht.']],
 ['layers','Eigene Kartendatei',['Unter «Mehr» lädst du eine eigene Kartendatei. Der Knopf «Detailkarte» über der Karte wechselt zwischen ihr und der eingebauten Karte.','Öffne die ZIP-Datei auf dem iPhone nicht vorher, sonst wird sie entpackt.','Enthält die Datei Höhen, zeigt die 3D-Ansicht Berge und Hügel. Ruckelt die Karte, schaltest du sie mit «Berge in 3D» aus.']]];
