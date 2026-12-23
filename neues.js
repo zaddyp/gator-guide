@@ -1,5 +1,6 @@
 /* Texte rund um die App: Versionsverlauf, Neuigkeiten, Tutorial und Anleitung */
 const VERLAUF=[
+{v:'1.16.0',d:'2026-12-23',t:['Neu: «Überfall planen» bei Gangverstecken, Banken, Juwelieren, Kreditläden und Läden, mit Zugang, Wachen, Alarm, Kameras, Tresor und Zeiten, soweit bekannt','Neu: Anleitung «Überfälle planen» mit allen Zeiten im Vergleich','Neu: Stand von Jason und Lucia unter «Fortschritt». Die App zeigt, was für das beste Ende fehlt und welche Enden möglich sind','Neu: Die Suche findet auch Missionen, Nebenmissionen, Trophäen, Anleitungen und deine Videos. Die Lupe gibt es auf jeder Seite','Neu: Sammelalbum mit besonderen Waffen, Fahrzeugen, Uhren und Sammelkarten','Anleitung zu den Enden genauer und mit besseren Quellen']},
 {v:'1.15.0',d:'2026-12-23',t:['Neu: Rückmeldung senden unter «Mehr», durch Teilen, Kopieren oder als Meldung auf GitHub','Neu: Haftungsausschluss, Copyright, Datenschutz, Marken und alle Quellen stehen gebündelt zuunterst bei «Mehr»','Die Lizenztexte der freien Bestandteile lassen sich in der App lesen']},
 {v:'1.14.0',d:'2026-12-23',t:['Neu: 49 weitere Plätze für eigene Symbole: Figuren der Nebenmissionen, Pokale, Waffen und Teile, weitere Handy-Apps, Akkustände und Atemluft','Die vier Beziehungsstufen und ihre Zeichen erscheinen in der Anleitung grösser','Die Übersicht der Symbole erklärt jetzt auch Waffen und alle Apps auf dem Handy']},
 {v:'1.13.0',d:'2026-12-23',t:['Neu: Unterreiter «Nebenmissionen» bei «Story», mit allen Reihen der Strangers & Freaks und den geheimen Questreihen','Neu: Filter für alle, jetzt mögliche, offene und erledigte Reihen, dazu eine eigene Suche','«Hilfe» enthält nur noch Anleitungen und Videos. Die Suche dort findet auch Nebenmissionen']},
@@ -19,6 +20,10 @@ const VERLAUF=[
 {v:'1.0.0',d:'2026-12-22',t:['Erste Version: Karte in 2D und 3D, Routen, Kartensets, Missionen, 55 Trophäen, Anleitungen und Videos']}];
 /* Neuigkeiten beim Start: Version, Symbol, Titel, Text, Ziel, Knopf */
 const NEUES=[
+['1.16.0','timer','Überfälle planen','Bei Verstecken, Banken und Juwelieren steht jetzt, wie du hineinkommst, wo Wachen und Alarm sind und wie viel Zeit etwa bleibt.','a:planung','Zeiten ansehen'],
+['1.16.0','heart','Stand von Jason und Lucia','Trag Beziehung, Profile und Family Savings ein. Die App zeigt, was für das beste Ende noch fehlt.','jl','Eintragen'],
+['1.16.0','images','Sammelalbum','Besondere Waffen, Fahrzeuge, Uhren und Karten als Album zum Abhaken.','alb','Zum Album'],
+['1.16.0','search','Eine Suche für alles','Das Suchfeld auf der Karte findet auch Missionen, Trophäen, Anleitungen und Videos. Auf den anderen Seiten öffnest du es mit der Lupe.','su','Ausprobieren'],
 ['1.15.0','megaphone','Rückmeldung senden','Fehler, falsche Fundorte und Ideen meldest du unter «Mehr». Zuunterst stehen dort neu auch Datenschutz, Copyright und alle Quellen.','info','Zu «Mehr»'],
 ['1.14.0','shapes','Mehr Plätze für eigene Symbole','Neu lassen sich auch Figuren, Pokale, Waffen und weitere Handy-Apps ersetzen. Lade dazu unter «Mehr» deine neue Symboldatei.','sy','Zu den Symbolen'],
 ['1.13.0','flag','Nebenmissionen bei «Story»','Strangers & Freaks und geheime Questreihen haben einen eigenen Unterreiter. Mit «Jetzt» siehst du, was sich gerade lohnt. Unter «Hilfe» bleiben die Anleitungen.','nb','Zu den Nebenmissionen'],
@@ -48,7 +53,7 @@ const TOUR=[
 ['karte','nav','Schnell nach oben','Tippe nochmals auf den offenen Bereich, und die Seite springt an den Anfang.'],
 ['karte','','Spoiler','Heikle Missionstitel und spätere Kapitel sind verdeckt, bis du sie antippst oder die Mission abhakst.']]],
 ['Karte','map-pin',[
-['karte','.srch','Suchen','Such nach Fundorten, Missionen, Läden oder Gebäuden. Es reicht ein Teil des Namens.'],
+['karte','.srch','Suchen','Ein Feld für alles: Fundorte, Missionen, Nebenmissionen, Trophäen, Anleitungen, Videos und Gebäude. Es reicht ein Teil des Namens. Auf den anderen Seiten öffnet die Lupe diese Suche.'],
 ['karte','#chips','Schnellwahl','Ein Tipp blendet ganze Gruppen ein, zum Beispiel alle Missionen. «Alles aus» leert die Karte. Wisch nach links für mehr.'],
 ['karte','#flt [role=dialog]','Filter','Hier schaltest du jede Kategorie einzeln. Der Pfeil öffnet Unterarten, zum Beispiel nur Juweliere. «Offen» blendet Gefundenes aus.','filter'],
 ['karte','#sheet','Einen Punkt öffnen','Tippe auf ein Symbol. Du siehst Beschreibung, Tipps und Funde in der Nähe. «Gefunden» hakt den Punkt ab.','punkt'],
@@ -71,11 +76,13 @@ const TOUR=[
 ['karte','#dlB .bgp:nth-of-type(4)','Was soll ich machen?','Wähl 15, 30 oder 60 Minuten, und die App schlägt dir etwas Passendes vor. Darunter liegt dein Merkzettel.','begl']]],
 ['Sammeln und Fortschritt','list-checks',[
 ['sammeln','#sa','Fundorte als Liste','Alle Sammelobjekte nach Kategorie und Gebiet. Ein Tipp springt auf die Karte.','liste'],
+['sammeln','#album .panel','Sammelalbum','Besondere Waffen, Fahrzeuge, Uhren und Karten mit Häkchen. Ein Tipp auf ein Bild zeigt den Fundort.','album'],
 ['sammeln','#sets','Kartensets','18 Sets mit Sammelkarten. Du siehst, welche dir noch fehlen.','sets'],
 ['sammeln','#psGo','PS5-Abgleich','Ein Spielstand lässt sich nicht direkt auslesen. Fotografiere die Fortschrittsmenüs der PS5. Die App zeigt dir, welche, und hilft beim Übernehmen.','stand'],
+['sammeln','#jl','Stand von Jason und Lucia','Trag Beziehung, Profile und Family Savings ein. Die App zeigt, was für das beste Ende fehlt. Mögliche Enden stehen in einem eigenen Aufklapper, damit du nichts verraten bekommst.','stand'],
 ['sammeln','#ziele','35 Vorgaben für 100 %','Trag hier die Zahlen aus dem Spiel ein und sieh, was für 100 % noch fehlt.','stand']]],
 ['Anleitungen und Videos','book-open',[
-['hilfe','#aq','Anleitungen','22 Anleitungen, zum Beispiel zu Fahndungssternen, Geld und Banktresoren. Die Suche durchforstet alle Texte.','anl'],
+['hilfe','#aq','Anleitungen','23 Anleitungen, zum Beispiel zu Fahndungssternen, Geld und Banktresoren. Die Suche durchforstet alle Texte.','anl'],
 ['hilfe','#vf','Videos sammeln','Füg einen Link zu Instagram, YouTube oder TikTok ein. Die App ordnet ihn einem Thema zu.','vid'],
 ['hilfe','#igA > summary','Instagram-Sammlung','Du kannst eine ganze Sammlung übernehmen. Hier steht Schritt für Schritt, wie du sie aus Instagram exportierst.','ig']]],
 ['Sichern und anpassen','save',[
@@ -92,6 +99,9 @@ const HANDBUCH=[
 ['map','Karte',['Tippe auf einen Punkt für Beschreibung, Bildlink und Videosuche. «Gefunden» hakt ihn ab, «Nächster in der Nähe» springt zum nächsten offenen Punkt derselben Art.','Lange drücken öffnet ein Menü für diese Stelle.','«3D» kippt die Karte. Der Knopf darunter dreht sie, der Winkel ändert die Neigung.']],
 ['list-checks','Filter',['Der Schalter zeigt oder versteckt eine Kategorie. Der Pfeil daneben öffnet die Arten.','«Offen», «Gefunden» und «Alle» gelten für Karte und Liste zugleich.','Unter «Verlässlichkeit» blendest du Punkte aus, die nur eine Quelle kennt.']],
 ['vault','Beute und Zusatzinfos',['Bei Gangverstecken, Banken und Läden steht, was dort zu holen ist. Tippe auf eine Zeile oder eine Nummer der kleinen Karte, um den Ort zu sehen. Der Haken rechts merkt sich, was du schon hast.','Unter «In der Nähe» stehen weitere Funde im Umkreis von 100 m.','Die Standorte sind ungefähr. Codes in Läden und Banken wechseln bei jedem Überfall.']],
+['timer','Überfall planen',['Öffne ein Gangversteck, eine Bank, einen Juwelier oder einen Laden. Der Abschnitt nennt Zugang, Wachen, Alarm und Zeiten. Fehlt etwas, ist dazu nichts Verlässliches bekannt.','Die Zeiten sind Richtwerte aus einzelnen Läufen. Rockstar nennt keine.']],
+['heart','Jason und Lucia',['Unter «Sammeln», «Fortschritt» erfasst du Beziehung, Profile und Family Savings. Die Angaben sind Teil der Sicherung.','Ob ein Ende wirklich eintritt, hängt auch von deinen Entscheidungen im Finale ab. Die Quellen sind sich nicht in allem einig.']],
+['images','Sammelalbum',['Ein Haken im Album ist derselbe wie auf der Karte. Gibt es für ein Stück mehrere Fundorte, genügt einer.','Bilder erscheinen nur in der Web-Version, sie werden von der Quellseite geladen.']],
 ['folder','Videos',['Der Instagram-Export enthält zu jedem Beitrag Link, Konto, Beschreibung und Hashtags. Daraus bestimmt die App Titel, Thema, Schritte und Codes. Was nur im Video gesagt oder gezeigt wird, kennt sie nicht.','Wie du den Export in Instagram erstellst, steht unter «Hilfe», «Videos», «So holst du deine Instagram-Sammlung».','Unter «Bearbeiten» änderst du Titel und Thema oder fügst eine Notiz an.','«Deutsche Kurzfassungen mit Claude» fasst die Beschreibungen zusammen.']],
 ['route','Routen',['Von A nach B: Drück lange auf die Karte oder öffne einen Punkt und wähle «Route hierher». Das zweite Ende tippst du auf der Karte an. Hast du deine Position gesetzt, ist sie der Start.','Die Rundtour verbindet offene Fundorte deiner Filter ab deiner Position, dem gewählten Punkt oder der Kartenmitte. Die Reihenfolge richtet sich nach der Luftlinie, der Weg folgt den Strassen.','Die Zeiten sind geschätzt. Einbahnen, Verkehr, Abkürzungen und Wasserwege kennt die App nicht. Gepunktete Stücke haben keine eingezeichnete Strasse.']],
 ['gamepad-2','Begleiter',['Eine Sitzung zählt Zeit, Funde, Missionen und Trophäen, bis du sie beendest.','«Bildschirm anlassen» verhindert, dass dein Gerät beim Spielen einschläft. Nicht jeder Browser unterstützt das.','Die Zeiten der Vorschläge sind grobe Schätzungen.','Der Merkzettel ist für alles, was du dir im Spiel merken willst: Codes, Fahrzeuge, offene Ziele.']],

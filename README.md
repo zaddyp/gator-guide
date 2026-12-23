@@ -1,6 +1,6 @@
 # Gator Guide
 
-Inoffizielle Begleit-App zu GTA VI auf Deutsch: Fundort-Karte in 2D und 3D, Filter, Routen, Kartensets, Missionen, Leitfaden pro Kapitel, Nebenmissionen, Trophäen, 100-%-Vorgaben, Anleitungen und eine eigene Videosammlung.
+Inoffizielle Begleit-App zu GTA VI auf Deutsch: Fundort-Karte in 2D und 3D, Filter, Routen, Sammelalbum, Kartensets, Überfall-Planung, Missionen, Leitfaden pro Kapitel, Nebenmissionen, Trophäen, 100-%-Vorgaben, Anleitungen und eine eigene Videosammlung.
 
 Die App besteht aus statischen Dateien ohne Build-Schritt und läuft direkt auf GitHub Pages. Häkchen, eigene Punkte und Videos liegen nur im Browser des Geräts. Unter «Mehr» lassen sie sich sichern und wieder einlesen.
 
@@ -26,6 +26,7 @@ Unter «Mehr» lässt sich eine eigene Kartendatei laden. Sie bleibt auf dem Ger
 - 3D-Ansicht: eigene Darstellung (`drei.js`). Farben, Fenster, Dächer, Bäume und Höhen sind frei gestaltet oder geschätzt. Dreiecke: [earcut](https://github.com/mapbox/earcut), ISC-Lizenz.
 - Routen: eigene Berechnung (`wege.js`) auf den Strassen und Wegen der mitgelieferten Karte. Fahrzeiten sind geschätzt, Einbahnen nicht bekannt.
 - Beute, Erträge und Codes (`beute.json`): in eigenen Worten zusammengetragen aus Codex HQ, MetaForge, Conquest Capped, Leonida Players, VI Field Guide und Timesaver, Links in der App.
+- Überfall-Planung (`plan.json`): Zugang, Wachen, Alarm und Zeiten in eigenen Worten aus Community-Anleitungen, unter anderem GameRant, GTA6Heists, Alcasthq, GamerPillar und RareThief. Links stehen bei jedem Ort. Offizielle Zeiten gibt es nicht.
 - Symbole: [Lucide](https://lucide.dev/license), ISC-Lizenz.
 - Weitere Quellen stehen in der App unter «Mehr».
 - Spielbilder werden von der Quellseite geladen und liegen nicht in diesem Verzeichnis.
