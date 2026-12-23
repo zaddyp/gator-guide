@@ -1,5 +1,6 @@
 /* Texte rund um die App: Versionsverlauf, Neuigkeiten, Tutorial und Anleitung */
 const VERLAUF=[
+{v:'1.12.0',d:'2026-12-23',t:['Neu: 25 Reihen der Strangers & Freaks mit eigenem Eintrag unter «Hilfe», darunter Yago, Kirk, Kyle, Billy und Pilot Pete','Neu: Jede Mission einer Reihe hat ein Häkchen, dazu Auslöser, Ablauf, Frist und Belohnung','Neu: Übersicht mit Teilfortschritt pro Reihe und dem Stand für die Trophäe','Neu: Bei den geheimen Questreihen lässt sich jeder Schritt abhaken']},
 {v:'1.11.0',d:'2026-12-23',t:['Neu: Anleitung zu Yago mit Auslöser, Wartezeit und Frist für jeden seiner vier Aufträge, darunter «Bumper to Bumper»','Neu: Übersicht, wann welche Reihe der Strangers & Freaks erscheint, mit wem du sie spielst, welche abläuft und welche für die Trophäe zählt','Der Hinweis bei jeder Reihe richtet sich nach deinen abgehakten Missionen','Leitfaden zu Kapitel 3 und 4 genauer bei Yago und Shayna']},
 {v:'1.10.0',d:'2026-12-23',t:['Neu: Leitfaden pro Kapitel unter «Story», mit Fristen, bester Reihenfolge für Missionen und Nebenquests und allem, was warten kann','Neu: Jede Mission und der Begleiter zeigen, was du vorher erledigen solltest','Neu: vollständiges Tutorial in Kapiteln, das du einzeln öffnen und später fortsetzen kannst','Ausführliche Anleitung für den Instagram-Export mit Hilfe bei Problemen']},
 {v:'1.9.0',d:'2026-12-23',t:['Neu: Routenplaner von A nach B über Strassen und Wege, mit Distanz und geschätzter Zeit für Auto, Velo und zu Fuss','Start und Ziel wählst du durch langes Drücken, durch Tippen auf die Karte oder bei jedem Punkt mit «Route hierher»','Die Rundtour durch Funde folgt jetzt ebenfalls den Strassen und zeigt Distanz und Zeit bis zum Schluss']},
@@ -15,6 +16,7 @@ const VERLAUF=[
 {v:'1.0.0',d:'2026-12-22',t:['Erste Version: Karte in 2D und 3D, Routen, Kartensets, Missionen, 55 Trophäen, Anleitungen und Videos']}];
 /* Neuigkeiten beim Start: Version, Symbol, Titel, Text, Ziel, Knopf */
 const NEUES=[
+['1.12.0','list-checks','Jede Reihe mit Häkchen','Alle Strangers & Freaks haben jetzt einen eigenen Eintrag. Hake die Missionen einzeln ab und sieh, wie weit du in jeder Reihe bist.','a:fremde','Zur Übersicht'],
 ['1.11.0','hourglass','Wann kommt welcher Auftrag?','Zwei neue Anleitungen zeigen, wann Yago und die übrigen Strangers & Freaks erscheinen und was abläuft. Der Stand richtet sich nach deinen abgehakten Missionen.','a:yago','Yago öffnen'],
 ['1.10.0','signpost','Leitfaden pro Kapitel','Unter «Story» siehst du, was du vor jeder Mission und vor dem Kapitelende erledigen musst und wann sich Nebenquests lohnen. Spätere Kapitel bleiben verdeckt.','lf','Zum Leitfaden'],
 ['1.10.0','book-open','Ausführliches Tutorial','Es führt jetzt in Kapiteln durch die ganze App. Du kannst einzelne Teile ansehen und jederzeit aufhören.','tut','Tutorial starten'],
@@ -66,7 +68,7 @@ const TOUR=[
 ['sammeln','#psGo','PS5-Abgleich','Ein Spielstand lässt sich nicht direkt auslesen. Fotografiere die Fortschrittsmenüs der PS5. Die App zeigt dir, welche, und hilft beim Übernehmen.','stand'],
 ['sammeln','#ziele','35 Vorgaben für 100 %','Trag hier die Zahlen aus dem Spiel ein und sieh, was für 100 % noch fehlt.','stand']]],
 ['Anleitungen und Videos','book-open',[
-['hilfe','#aq','Anleitungen','29 Anleitungen, zum Beispiel zu Fahndungssternen, Geld und versteckten Questreihen. Die Suche durchforstet alle Texte.','anl'],
+['hilfe','#aq','Anleitungen','27 Anleitungen und 25 Auftragsreihen, zum Beispiel zu Fahndungssternen, Geld und versteckten Questreihen. Die Suche durchforstet alle Texte.','anl'],
 ['hilfe','#vf','Videos sammeln','Füg einen Link zu Instagram, YouTube oder TikTok ein. Die App ordnet ihn einem Thema zu.','vid'],
 ['hilfe','#igA > summary','Instagram-Sammlung','Du kannst eine ganze Sammlung übernehmen. Hier steht Schritt für Schritt, wie du sie aus Instagram exportierst.','ig']]],
 ['Sichern und anpassen','save',[
