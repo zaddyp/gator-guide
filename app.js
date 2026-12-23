@@ -1,6 +1,6 @@
 {
 /* Ältere, zwischengespeicherte Seite mit neuem Code: Seite frisch holen und einmal neu starten */
-if(!document.getElementById('syT')){let n=0;try{n=+sessionStorage.neu||0;sessionStorage.neu=n+1}catch{n=9}if(n<2)Promise.allSettled(['./','index.html'].map(f=>fetch(f,{cache:'reload'}))).then(()=>location.reload());throw Error('Seite veraltet')}
+if(!document.getElementById('aq')||typeof WEGE>'u'){let n=0;try{n=+sessionStorage.neu||0;sessionStorage.neu=n+1}catch{n=9}if(n<2)Promise.allSettled(['./','index.html'].map(f=>fetch(f,{cache:'reload'}))).then(()=>location.reload());throw Error('Seite veraltet')}
 const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),nf=n=>n.toLocaleString('de-CH');
 // Schlüssel: [Name, Farbe, Symbol (24er-Raster), Gruppe, 100-%-Vorgabe]
 const K={
@@ -82,7 +82,7 @@ let P=[],byId=new Map(),found=new Set(ls.g('found',[])),own=ls.g('own',{}),pend=
 let F=Object.assign({on:['flamingo','card','watch','mural','own'],st:'offen',a:'',v:'',s:''},ls.g('filter',{}));F.on=new Set(F.on);F.x=new Set(F.x||[]);/* F.x: abgewählte Unterarten als 'Kategorie|Art' */
 /* ich: eigene Position; fotos: Punkte mit eigenem Foto; aus: abgeschaltete Funktionen */
 let ich=ls.g('ich',null);const fotos=new Set(ls.g('fotos',[])),aus=new Set(ls.g('aus',[])),an=k=>!aus.has(k);
-let route=null,pois=[],shields=[],vis=[],sel=null,adding=false,view='karte',layers=null,roads=null,labels=[];
+let route=null,pois=[],shields=[],vis=[],sel=null,adding=false,view='karte',layers=null,strassen=null,labels=[];
 const cv=$('cv'),cx=cv.getContext('2d');let W=0,H=0,dpr=1,cam={x:405,y:490,z:1,r:0,t:1},col={};
 const css=()=>{const s=getComputedStyle(document.documentElement);for(const k of['golf','green','bunker','runway','pier','weg','bld','wall','paved','case','rail','sea','shallow','land','sand','urban','park','road','hwy','edge','lab','halo','acc','card','ok'])col[k]=s.getPropertyValue('--'+k).trim();draw()};
 const say=t=>{$('msg').textContent=t;$('msg').hidden=false;clearTimeout(say.t);say.t=setTimeout(()=>$('msg').hidden=true,2600)};
@@ -127,7 +127,7 @@ const PRE=[['Missionen','flag',['mission']],['Überfälle','hand-coins',['tresor
 const preset=i=>{const p=PRE[i],was=preOn(p),rest=PRE.filter(q=>q!==p&&preOn(q)).flatMap(q=>q[2]);F.on=new Set(was?rest:[...rest,...p[2]]);F.x.clear();F.a=F.v=F.s='';if(F.st==='gef')F.st='offen';route=null;close();refresh();if(!was)say(nf(vis.length)+' Punkte auf der Karte')};
 const freeX=k=>{for(const x of F.x)if(x.startsWith(k+'|'))F.x.delete(x)};
 const tog=k=>{freeX(k);F.on.has(k)?F.on.delete(k):F.on.add(k);refresh()};
-const clearAll=()=>{F.on.clear();F.x.clear();route=null;close();refresh();say('Alles abgewählt')};
+const clearAll=()=>{F.on.clear();F.x.clear();route=fahrt=null;fahrtW='';close();refresh();say('Alles abgewählt')};
 /* Unterart umschalten: Ist die Kategorie aus, geht nur diese eine an. Ohne gewählte Art geht die Kategorie aus */
 function togT(k,t){const all=[...new Set(P.filter(p=>p.k===k&&p.t).map(p=>p.t))];if(!F.on.has(k)){F.on.add(k);all.forEach(a=>a===t?F.x.delete(k+'|'+a):F.x.add(k+'|'+a))}else{const i=k+'|'+t;F.x.has(i)?F.x.delete(i):F.x.add(i);if(all.every(a=>F.x.has(k+'|'+a))){F.on.delete(k);freeX(k)}}refresh()}
 $('chips').onclick=e=>{if(e.target.closest('[data-off]'))return clearAll();if(e.target.closest('[data-pk]')){pkOn=!pkOn;ls.s('pkOn',pkOn);chips();return draw()}const q=e.target.closest('[data-pre]');if(q)return preset(+q.dataset.pre);const b=e.target.closest('[data-k]');if(b)tog(b.dataset.k)};
@@ -221,7 +221,7 @@ const pan=(dx,dy)=>{const[a,b]=un0(W/2-dx,H/2-dy);cam.x=a;cam.y=b;draw()};
 /* Führt eine Änderung der Kamera aus und hält die Stelle unter dem Finger fest */
 const halte=(X,Y,fn)=>{const[x,y]=un(X,Y);fn();for(let i=0;i<(berge()?6:1);i++){const a=un0(...pos({x,y})),b=un0(X,Y);cam.x+=a[0]-b[0];cam.y+=a[1]-b[1]}draw()};
 const fit=()=>{const h=Math.max(H-150,H*.6);cam={...cam,r:0,x:398,y:500-(H-h)/6,z:Math.min(W/400,h/560)};draw()};
-const clampCam=()=>{cam.z=Math.max(.4,Math.min(60,cam.z));cam.x=Math.max(170,Math.min(640,cam.x));cam.y=Math.max(210,Math.min(785,cam.y))};
+const clampCam=()=>{const f=fahrt?600:0;cam.z=Math.max(f?.2:.4,Math.min(60,cam.z));cam.x=Math.max(170-f,Math.min(640+f,cam.x));cam.y=Math.max(210-f,Math.min(785+f,cam.y))};
 const mix=(a,f)=>{const n=parseInt(a.slice(1),16);return'rgb('+[n>>16,n>>8&255,n&255].map(v=>Math.round(v*f)).join()+')'};
 function solid(x0,y0,x1,y1,land){if(window.Drei?.zeichne({cx,W,H,dpr,cam,layers,haus:pk&&pkOn&&pk.haus||layers.building||[],x0,y0,x1,y1,nacht:dark(),boden:pk&&pkOn?roofTex:null,wieder:draw,land,nahe:cam.z>=3.5}))return true;if(land)return false;
   cx.setTransform(dpr,0,0,dpr,0,0);const up=Math.sqrt(1-cam.t*cam.t)*cam.z,L=[];
@@ -261,10 +261,14 @@ function paint(){raf=0;if(!W)return;clampCam();const z=cam.z;
     if(p.k==='mission'&&R>8){cx.fillStyle='#fff';cx.textAlign='center';cx.font=`700 ${on?14:12}px -apple-system,Segoe UI,Roboto,sans-serif`;cx.fillText(p.m.nr,x,y+4.5)}else
     if(R>8){cx.save();cx.translate(x-R*.62,y-R*.62);const s=R*1.24/24;cx.scale(s,s);cx.strokeStyle='#fff';cx.lineWidth=2.2;cx.lineJoin='round';cx.stroke(K[p.k][5]??=new Path2D(K[p.k][2]));cx.restore()}
     if(f&&R>8){cx.beginPath();cx.arc(x+R*.8,y-R*.8,5,0,7);cx.fillStyle=col.ok;cx.fill()}cx.globalAlpha=1};
-  if(route){const L=[route.s,...route.p.slice(route.n).map(i=>byId.get(i)).filter(Boolean)].map(px);cx.lineJoin='round';for(const[c,w]of[[col.halo,6],[col.acc,3.5]]){cx.strokeStyle=c;cx.lineWidth=w;cx.beginPath();L.forEach((p,i)=>i?cx.lineTo(...p):cx.moveTo(...p));cx.stroke()}}
+  const spur=(L,strich)=>{if(L.length<2)return;cx.lineJoin=cx.lineCap='round';if(strich)cx.setLineDash([2,7]);for(const[c,w]of strich?[[col.acc,3.5]]:[[col.halo,8],[col.acc,4.5]]){cx.strokeStyle=c;cx.lineWidth=w;cx.beginPath();L.forEach((p,i)=>i?cx.lineTo(...p):cx.moveTo(...p));cx.stroke()}cx.setLineDash([])},
+    bahn=(a,b,w)=>{if(!w)return spur([a,b].map(px),true);const L=w.p.map(([x,y])=>px({x,y}));spur(L);if(w.vor>12)spur([px(a),L[0]],true);if(w.nach>12)spur([L[L.length-1],px(b)],true)};
+  if(route){let a=route.s;for(const i of route.p.slice(route.n)){const b=byId.get(i);if(!b)continue;bahn(a,b,etappe(a,b));a=b}}
+  if(fahrt?.a&&fahrt.b)bahn(fahrt.a,fahrt.b,fahrt.w);
   /* Übersicht: Ortsnamen über den Punkten. Nah: Symbole über den Namen */
   const pins=()=>{for(const p of vis)if(p!==sel)drawP(p,r)};if(!big)pins();
-  const nums=()=>{if(route)route.p.forEach((i,n)=>{const p=byId.get(i);if(!p||n<route.n)return;const[x,y]=px(p);cx.beginPath();cx.arc(x,y,11,0,7);cx.fillStyle=col.acc;cx.fill();cx.lineWidth=2;cx.strokeStyle=col.halo;cx.stroke();cx.fillStyle=col.halo;cx.font='700 13px -apple-system,Segoe UI,Roboto,sans-serif';cx.textAlign='center';cx.fillText(n+1,x,y+4.5)});};if(!big)nums();
+  const ab=()=>{if(!fahrt)return;for(const[p,t]of[[fahrt.a,'A'],[fahrt.b,'B']])if(p){const[x,y]=px(p);cx.beginPath();cx.arc(x,y,13,0,7);cx.fillStyle=t==='A'?col.ok:col.acc;cx.fill();cx.lineWidth=2.5;cx.strokeStyle=col.halo;cx.stroke();cx.fillStyle=col.halo;cx.font='700 14px -apple-system,Segoe UI,Roboto,sans-serif';cx.textAlign='center';cx.fillText(t,x,y+5)}};
+  const nums=()=>{ab();if(route)route.p.forEach((i,n)=>{const p=byId.get(i);if(!p||n<route.n)return;const[x,y]=px(p);cx.beginPath();cx.arc(x,y,11,0,7);cx.fillStyle=col.acc;cx.fill();cx.lineWidth=2;cx.strokeStyle=col.halo;cx.stroke();cx.fillStyle=col.halo;cx.font='700 13px -apple-system,Segoe UI,Roboto,sans-serif';cx.textAlign='center';cx.fillText(n+1,x,y+4.5)});};if(!big)nums();
   if(z>2)for(const l of shields){const[x,y]=px(l);if(x<0||x>W||y<0||y>H)continue;cx.font='700 13px -apple-system,Segoe UI,Roboto,sans-serif';const w=cx.measureText(l.n).width+10;cx.fillStyle='#2b5aa0';cx.beginPath();cx.roundRect(x-w/2,y-9,w,18,5);cx.fill();cx.fillStyle='#fff';cx.textAlign='center';cx.fillText(l.n,x,y+4.5)}
   if(z>17){cx.textAlign='center';cx.lineJoin='round';cx.font='500 12px -apple-system,Segoe UI,Roboto,sans-serif';const used=[];for(const l of pois){const[x,y]=px(l);if(x<-40||x>W+40||y<0||y>H)continue;const w=cx.measureText(l.n).width/2+4;if(used.some(u=>Math.abs(u[0]-x)<u[2]+w&&Math.abs(u[1]-y)<17))continue;used.push([x,y,w]);cx.lineWidth=3;cx.strokeStyle=col.halo;cx.strokeText(l.n,x,y+24);cx.fillStyle=col.lab;cx.globalAlpha=.8;cx.fillText(l.n,x,y+24);cx.globalAlpha=1}}
   cx.textAlign='center';cx.lineJoin='round';for(const l of labels){const m=/^(Vice City|Port Gellhorn|Ambrosia|Key Lento)$/.test(l.n);if(l.q?z<3.2:!m&&z<1.4||z>9)continue;const[x,y]=px(l);if(x<-60||x>W+60)continue;cx.font=`600 ${m?16:l.q?14:13}px -apple-system,Segoe UI,Roboto,sans-serif`;cx.lineWidth=3.5;cx.strokeStyle=col.halo;cx.strokeText(l.n,x,y);cx.fillStyle=col.lab;cx.fillText(l.n,x,y)}
@@ -273,7 +277,7 @@ const turn=(d,x=W/2,y=H/2)=>halte(x,y,()=>cam.r+=d),zoomAt=(f,x=W/2,y=H/2)=>halt
 const ro=new ResizeObserver(()=>{const w=cv.clientWidth,h=cv.clientHeight;if(!w||!h)return;const first=!W;W=w;H=h;dpr=Math.min(3,devicePixelRatio||1);cv.width=W*dpr;cv.height=H*dpr;if(first)fit();draw()});ro.observe(cv);
 const pt=new Map();let moved=0,start=null,lang=0;
 const xy=e=>{const r=cv.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
-cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);pt.set(e.pointerId,xy(e));if(pt.size===1){moved=0;clearTimeout(lang);const q=xy(e);lang=setTimeout(()=>{if(pt.size===1&&moved<=6&&!adding){moved=99;navigator.vibrate?.(12);hier(...un(...q))}},520)}else moved=99;$('res').hidden=true;$('q').blur()};cv.oncontextmenu=e=>e.preventDefault();
+cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);pt.set(e.pointerId,xy(e));if(pt.size===1){moved=0;clearTimeout(lang);const q=xy(e);lang=setTimeout(()=>{if(pt.size===1&&moved<=6&&!adding){moved=99;navigator.vibrate?.(12);fahrtW?fahrtTap(...q):hier(...un(...q))}},520)}else moved=99;$('res').hidden=true;$('q').blur()};cv.oncontextmenu=e=>e.preventDefault();
 cv.onpointermove=e=>{const o=pt.get(e.pointerId);if(!o)return;const n=xy(e);
   if(pt.size===1){moved+=Math.hypot(n[0]-o[0],n[1]-o[1]);if(moved>6)pan(n[0]-o[0],n[1]-o[1])}
   else if(pt.size===2){const q=[...pt.entries()].find(([i])=>i!==e.pointerId)[1],d0=Math.hypot(o[0]-q[0],o[1]-q[1])||1,d1=Math.hypot(n[0]-q[0],n[1]-q[1])||1,m0=[(o[0]+q[0])/2,(o[1]+q[1])/2],m1=[(n[0]+q[0])/2,(n[1]+q[1])/2];pan(m1[0]-m0[0],m1[1]-m0[1]);if(cam.t<1){const an=Math.atan2(n[1]-q[1],n[0]-q[0])-Math.atan2(o[1]-q[1],o[0]-q[0]);turn(Math.atan2(Math.sin(an),Math.cos(an)),m1[0],m1[1])}zoomAt(d1/d0,m1[0],m1[1])}
@@ -281,23 +285,23 @@ cv.onpointermove=e=>{const o=pt.get(e.pointerId);if(!o)return;const n=xy(e);
 cv.onpointerup=e=>{clearTimeout(lang);const was=pt.size;pt.delete(e.pointerId);if(was===1&&moved<=6)tap(...xy(e))};cv.onpointercancel=e=>{clearTimeout(lang);pt.delete(e.pointerId)};
 cv.addEventListener('wheel',e=>{e.preventDefault();zoomAt(Math.exp(-e.deltaY*(e.ctrlKey?.01:.0018)),...xy(e))},{passive:false});
 cv.onkeydown=e=>{const s=60/cam.z,k={ArrowLeft:[-s,0],ArrowRight:[s,0],ArrowUp:[0,-s],ArrowDown:[0,s]}[e.key];if(k){pan(-k[0]*cam.z,-k[1]*cam.z);e.preventDefault()}else if(e.key==='+')zoomAt(1.5);else if(e.key==='-')zoomAt(1/1.5)};
-function tap(x,y){if(adding){const[a,b]=un(x,y);if(adding==='ich'){setAdd(false);return setIch(a,b)}setAdd(false);return form({x:+a.toFixed(2),y:+b.toFixed(2)})}
+function tap(x,y){if(fahrtW)return fahrtTap(x,y);if(adding){const[a,b]=un(x,y);if(adding==='ich'){setAdd(false);return setIch(a,b)}setAdd(false);return form({x:+a.toFixed(2),y:+b.toFixed(2)})}
   let b=null,d=24;for(const p of vis){const[a,c]=px(p),q=Math.hypot(a-x,c-y);if(q<d){d=q;b=p}}b?pick(b):close()}
 $('zi').onclick=()=>zoomAt(1.7);$('zo').onclick=()=>zoomAt(1/1.7);$('zf').onclick=fit;
 $('d3').onclick=()=>{const on=cam.t===1;cam.t=on?.6:1;cam.r=on?-.35:0;if(on&&cam.z<7){cam.z=11;if(sel){cam.x=sel.x;cam.y=sel.y}else{const d=labels.find(l=>l.n==='Downtown');if(d){cam.x=d.x;cam.y=d.y}}}$('d3').setAttribute('aria-pressed',on);$('rot').hidden=$('tilt').hidden=!on;draw();if(on)say('Mit zwei Fingern drehen')};$('rot').onclick=()=>turn(Math.PI/4);$('tilt').onclick=()=>{cam.t=cam.t>.7?.6:cam.t>.5?.4:.8;draw()};
-const setAdd=v=>{adding=v;$('add').setAttribute('aria-pressed',v);cv.style.cursor=v?'crosshair':'';if(v)say('Tippe auf die Stelle für deinen Punkt')};$('add').onclick=()=>{route=null;close();setAdd(!adding)};
+const setAdd=v=>{adding=v;$('add').setAttribute('aria-pressed',v);cv.style.cursor=v?'crosshair':'';if(v)say('Tippe auf die Stelle für deinen Punkt')};$('add').onclick=()=>{route=fahrt=null;fahrtW='';close();setAdd(!adding)};
 const vname=p=>K[p.k][0].replace('Kokain-Flamingos','cocaine flamingo').replace('Sammelkarten','collectible card').replace('Meteoriten','meteorite')+' '+(p.k==='flamingo'||p.k==='meteorite'?p.a||'':p.n)+' location';
-const close=()=>{sel=null;$('sheet').hidden=true;$('sheet').innerHTML='';if(route)rsheet();draw()};
+const close=()=>{sel=null;$('sheet').hidden=true;$('sheet').innerHTML='';if(route)rsheet();else if(fahrt)fsheet();draw()};
 function pick(p,go,still){sel=p;if(!still&&!match(p)){F.on.add(p.k);F.x.delete(p.k+'|'+p.t);if(!match(p)){F.st='alle';F.a=F.v=F.s=''}}
   if(go){cam.z=Math.max(cam.z,still?26:9);cam.x=p.x;cam.y=p.y}
   $('sheet').hidden=false;card();$('sheet').scrollTop=0;const[,y]=px(p),sh=$('sheet').offsetHeight;if(W<700&&y>H-sh-40)pan(0,(H-sh)/2-y);refresh()}
-function card(){if(route&&!sel)return;const p=byId.get(sel.i);if(!p)return close();const f=found.has(p.i);
-  if(p.k==='mission'){const m=p.m,h=veil(m);$('sheet').innerHTML=`<div class="hd"><span class="nr">${m.nr}</span><div><h2>${esc(p.n)}</h2><div class="sub">${esc([!h&&m.n&&'«'+m.n+'»','Kapitel '+m.kap,FIG[m.w]].filter(Boolean).join(' · '))}</div></div><button class="x" data-a="x" aria-label="Schliessen">${X}</button></div>${h?'':`<p>${esc(m.d)}</p>`}<p class="wo">${ico('map-pin')}<span><b>${esc(m.o)}</b><small>${m.g?'Startgebäude bekannt':'Nur das Gebiet ist bekannt, der Punkt sitzt in dessen Mitte'}</small></span></p>${h?'':zurAnl(p.i)}<div class="acts"><button class="btn p" data-a="m">Ablauf und Tipps</button><button class="btn" data-a="f">${f?'Wieder offen':'Erledigt'}</button><button class="btn" data-a="mn">Nächste Mission</button><button class="btn" data-a="ft">Foto</button></div>${ftBox(p)}`;return ftLoad(p)}
+function card(){if((route||fahrt)&&!sel)return;const p=byId.get(sel.i);if(!p)return close();const f=found.has(p.i);
+  if(p.k==='mission'){const m=p.m,h=veil(m);$('sheet').innerHTML=`<div class="hd"><span class="nr">${m.nr}</span><div><h2>${esc(p.n)}</h2><div class="sub">${esc([!h&&m.n&&'«'+m.n+'»','Kapitel '+m.kap,FIG[m.w]].filter(Boolean).join(' · '))}</div></div><button class="x" data-a="x" aria-label="Schliessen">${X}</button></div>${h?'':`<p>${esc(m.d)}</p>`}<p class="wo">${ico('map-pin')}<span><b>${esc(m.o)}</b><small>${m.g?'Startgebäude bekannt':'Nur das Gebiet ist bekannt, der Punkt sitzt in dessen Mitte'}</small></span></p>${h?'':zurAnl(p.i)}<div class="acts"><button class="btn p" data-a="m">Ablauf und Tipps</button><button class="btn" data-a="f">${f?'Wieder offen':'Erledigt'}</button><button class="btn" data-w="hin">Route hierher</button><button class="btn" data-a="mn">Nächste Mission</button><button class="btn" data-a="ft">Foto</button></div>${ftBox(p)}`;return ftLoad(p)}
   $('sheet').innerHTML=`<div class="hd">${ic(p.k,p.t)}<div><h2>${esc(p.n)}</h2><div class="sub">${esc([K[p.k][0],p.k==='card'&&p.s,p.a].filter(Boolean).join(' · '))}</div></div><button class="x" data-a="x" aria-label="Schliessen">${X}</button></div>
   ${teilVon(p)}${zurAnl(p.i)}${p.d?`<p>${esc(p.d)}</p>`:p.k==='own'||B.o[p.i]?'':'<p class="sub">Für diesen Punkt gibt es noch keine Beschreibung.</p>'}${beute(p)}${p.u?'<p class="sub">Nur mit der Ultimate Edition.</p>':''}
   ${web&&p.b?`<img class="pic" alt="Spielansicht von ${esc(p.n)}" loading="lazy" src="${SRC}screenshots/${encodeURIComponent(p.b)}" onerror="this.remove()">`:''}${p.k==='own'?'':`<p class="sub">${p.v?'Position von einer zweiten Quelle bestätigt.':'Position nur aus einer Quelle.'} <a style="color:var(--acc)" href="https://gta6.fbritoferreira.com/?lang=de&id=${encodeURIComponent(p.i)}">${p.b?'Bild und Details':'Details'} an der Quelle</a> <a style="color:var(--acc);margin-left:10px" href="${esc(yt(vname(p)))}">Videos suchen</a></p>`}
-  <div class="acts"><button class="btn p" data-a="f">${f?'Wieder offen':'Gefunden'}</button><button class="btn" data-a="n">Nächster in der Nähe</button>${p.k==='own'?'<button class="btn" data-a="e">Bearbeiten</button>':''}<button class="btn" data-a="ft">${fotos.has(p.i)?'Foto ersetzen':'Foto'}</button></div>${ftBox(p)}${wissen(p)}`;ftLoad(p);mini(p)}
-$('sheet').onclick=e=>{if(anK(e))return;const bz=e.target.closest('[data-bz]')?.dataset.bz,bk=e.target.closest('[data-bk]')?.dataset.bk;if(bz)return pick(byId.get(bz),true,true);if(bk)return toggle(byId.get(bk));if(e.target.closest('#nah>summary')){nahAuf=!$('nah').open;return}if(e.target.id==='mk')return miniTap(e);
+  <div class="acts"><button class="btn p" data-a="f">${f?'Wieder offen':'Gefunden'}</button><button class="btn" data-w="hin">Route hierher</button><button class="btn" data-a="n">Nächster in der Nähe</button>${p.k==='own'?'<button class="btn" data-a="e">Bearbeiten</button>':''}<button class="btn" data-a="ft">${fotos.has(p.i)?'Foto ersetzen':'Foto'}</button></div>${ftBox(p)}${wissen(p)}`;ftLoad(p);mini(p)}
+$('sheet').onclick=e=>{if(anK(e)||fahrtK(e))return;const bz=e.target.closest('[data-bz]')?.dataset.bz,bk=e.target.closest('[data-bk]')?.dataset.bk;if(bz)return pick(byId.get(bz),true,true);if(bk)return toggle(byId.get(bk));if(e.target.closest('#nah>summary')){nahAuf=!$('nah').open;return}if(e.target.id==='mk')return miniTap(e);
   const a=e.target.closest('[data-a]')?.dataset.a;if(!a)return;const p=sel;if(a[0]==='r')return ract(a);
   if(a[0]==='h')return hierT(a);if(a==='ft'){ftFor=p.i;return $('ftF').click()}if(a==='fx')return ftDel(p.i);if(a==='m')return openM(p.i);if(a==='mn'){const l=P.filter(q=>q.k==='mission'),q=l.slice(p.m.nr).find(q=>!found.has(q.i));return q?pick(q,true):say('Keine weitere offene Mission')}if(a==='x')close();if(a==='f')toggle(p);if(a==='e')form(p);
   if(a==='n'){let b=null,d=1e9;for(const q of byId.values())if(q.k===p.k&&q.i!==p.i&&!found.has(q.i)&&(!F.v||q.v)&&(!F.s||q.k!=='card'||q.s===F.s)){const m=Math.hypot(q.x-p.x,q.y-p.y);if(m<d){d=m;b=q}}if(b){pick(b,true);say(nf(Math.round(d*32))+' m entfernt')}else say('Kein weiterer offener Fundort')}
@@ -391,7 +395,7 @@ async function load(){try{
   fetch('detail.json'+VER).then(r=>r.json()).then(d=>{add(L,d);draw()}).catch(()=>{});
  }catch(e){$('load').innerHTML='<b>Karte konnte nicht geladen werden</b><p class="sub">Prüfe die Verbindung.</p><button class="btn p" id="rt">Nochmals versuchen</button>';$('rt').onclick=()=>location.reload()}}
 function add(L,m){for(const r of m){if(r.t==='shield'){shields.push(r);continue}if(r.t==='label'){labels.push(r);continue}if(r.t==='poi'){pois.push(r);continue}const p=new Path2D(),b=[1e9,1e9,-1e9,-1e9],line=/street|minor|main|highway|rail|weg|L$/.test(r.t);
-    for(const g of r.g){for(let i=0;i<g.length;i+=2){const x=g[i],y=g[i+1];i?p.lineTo(x,y):p.moveTo(x,y);if(x<b[0])b[0]=x;if(y<b[1])b[1]=y;if(x>b[2])b[2]=x;if(y>b[3])b[3]=y}if(!line)p.closePath()}(L[r.t]??=[]).push(r.h?{p,b,g:r.g,h:r.h}:/park|golf|street|minor|main|highway/.test(r.t)?{p,b,g:r.g}:{p,b})}}
+    for(const g of r.g){for(let i=0;i<g.length;i+=2){const x=g[i],y=g[i+1];i?p.lineTo(x,y):p.moveTo(x,y);if(x<b[0])b[0]=x;if(y<b[1])b[1]=y;if(x>b[2])b[2]=x;if(y>b[3])b[3]=y}if(!line)p.closePath()}(L[r.t]??=[]).push(r.h?{p,b,g:r.g,h:r.h}:/park|golf|street|minor|main|highway|weg/.test(r.t)?{p,b,g:r.g}:{p,b})}}
 /* ---- Unteransichten ---- */
 const S=ls.g('sub',{sa:'liste',st:'mis',hi:'anl'}),VS={sammeln:'sa',story:'st',hilfe:'hi'};
 function sub(){const id=VS[view];if(!id)return;const v=S[id];$(id).querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.s===v));$('v-'+view).querySelectorAll('[data-p]').forEach(e=>e.hidden=e.dataset.p!==v);
@@ -401,7 +405,7 @@ const flip=(k,i)=>{const v=found.has(i)?0:1;v?found.add(i):found.delete(i);push(
 const ckb=(k,i,l)=>`<button class="ck" data-t="${k}" data-i="${i}" aria-pressed="${found.has(i)}" aria-label="${l}">${CK}</button>`;
 /* innerHTML ersetzen, offene Aufklapper und Fokus behalten */
 const put=(id,html)=>{const e=$(id),o=[...e.querySelectorAll('details[open]')].map(d=>d.id),f=document.activeElement?.dataset?.i;e.innerHTML=html;o.forEach(i=>{const d=i&&$(i);if(d)d.open=true});if(f)e.querySelector(`[data-i="${CSS.escape(f)}"]`)?.focus({preventScroll:true})};
-const showOn=ks=>{F.on=new Set(ks);F.x.clear();F.a=F.v=F.s='';F.st='offen';route=null;close();show('karte');fit();refresh()};
+const showOn=ks=>{F.on=new Set(ks);F.x.clear();F.a=F.v=F.s='';F.st='offen';route=fahrt=null;fahrtW='';close();show('karte');fit();refresh()};
 
 /* ---- Kartensets ---- */
 const base=n=>{const t=n.replace(/ · .*$/,'').replace(/^.*?(card|karte): /i,'').replace(/ \([^)]*\)$/,'').trim();return/karte$|^karte |^(America's Hero card)$/i.test(t)?'Ohne Namen':t};
@@ -412,8 +416,8 @@ $('sets').onclick=e=>{const s=e.target.dataset.set;if(s){showOn(['card']);F.s=s;
 
 /* ---- Route ---- */
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
-$('rte').onclick=()=>{setAdd(false);if(route){sel=null;return rsheet()}const s=sel||ich||{x:cam.x,y:cam.y};sel=null;$('sheet').hidden=false;
-  $('sheet').innerHTML=`<div class="hd"><div><h2>Route planen</h2><div class="sub">Verbindet offene Fundorte deiner Filter, ab ${s.i?'dem gewählten Punkt':s===ich?'deiner Position':'der Kartenmitte'}. Gerechnet wird Luftlinie, nicht Strasse.</div></div><button class="x" data-a="x" aria-label="Schliessen">${X}</button></div><div class="acts">${[10,20,30].map(n=>`<button class="btn${n===20?' p':''}" style="flex:1 1 80px" data-a="r${n}">${n} Stopps</button>`).join('')}</div>`;route0=s};
+$('rte').onclick=()=>{setAdd(false);if(route){sel=null;return rsheet()}if(fahrt){sel=null;return fsheet()}const s=sel||ich||{x:cam.x,y:cam.y};sel=null;$('sheet').hidden=false;
+  $('sheet').innerHTML=`<div class="hd"><div><h2>Route planen</h2></div><button class="x" data-a="x" aria-label="Schliessen">${X}</button></div><button class="row wz" data-w="neu">${ico('route')}<span><b>Von A nach B</b><small>Start und Ziel frei wählen, mit Distanz und Zeit</small></span></button><h3 class="bh">Rundtour durch Funde</h3><p class="sub" style="margin:0">Verbindet offene Fundorte deiner Filter über Strassen, ab ${s.i?'dem gewählten Punkt':s===ich?'deiner Position':'der Kartenmitte'}.</p><div class="acts">${[10,20,30].map(n=>`<button class="btn${n===20?' p':''}" style="flex:1 1 80px" data-a="r${n}">${n} Stopps</button>`).join('')}</div>`;route0=s};
 let route0=null;
 function plan(n){let c=route0;const pool=vis.filter(p=>!found.has(p.i)).sort((a,b)=>dist(a,c)-dist(b,c)).slice(0,1500),R=[];
   while(R.length<n&&pool.length){let m=0;for(let i=1;i<pool.length;i++)if(dist(pool[i],c)<dist(pool[m],c))m=i;c=pool.splice(m,1)[0];R.push(c)}
@@ -424,11 +428,44 @@ function ract(a){if(/^r\d/.test(a)){const R=plan(+a.slice(1));if(!R.length)retur
   const p=byId.get(route.p[route.n]);if(a==='rf'||a==='rs'){if(p)route.s={x:p.x,y:p.y};route.n++;if(a==='rf'&&p&&!found.has(p.i))toggle(p);const q=byId.get(route.p[route.n]);if(q){cam.x=q.x;cam.y=q.y+100/cam.z;cam.z=Math.max(cam.z,6)}rsheet();draw()}
   if(a==='rz'&&p)pick(p,true)}
 /* R: Punkte in Reihenfolge, Start ist route0 */
-function goRoute(R){route={s:{x:route0.x,y:route0.y},p:R.map(p=>p.i),n:0};
+function goRoute(R){fahrt=null;fahrtW='';route={s:{x:route0.x,y:route0.y},p:R.map(p=>p.i),n:0};
     const q=[route.s,...R],x=q.map(p=>p.x),y=q.map(p=>p.y),w=Math.max(...x)-Math.min(...x)+4,h=Math.max(...y)-Math.min(...y)+4;cam.x=(Math.max(...x)+Math.min(...x))/2;cam.z=Math.min(W/w*.85,(H-360)/h,20);cam.y=(Math.max(...y)+Math.min(...y))/2+90/cam.z;rsheet();draw()}
 function rsheet(){if(!route)return;$('sheet').hidden=false;const p=byId.get(route.p[route.n]);
-  $('sheet').innerHTML=p?`<div class="hd">${ic(p.k,p.t)}<div><h2>${esc(p.n)}</h2><div class="sub">Stopp ${route.n+1} von ${route.p.length}, ${nf(Math.round(dist(route.s,p)*32))} m entfernt</div></div><button class="x" data-a="rend" aria-label="Route beenden">${X}</button></div>${p.d?`<p>${esc(p.d)}</p>`:''}<div class="acts"><button class="btn p" data-a="rf">Gefunden, weiter</button><button class="btn" data-a="rs">Überspringen</button><button class="btn" data-a="rz">Details</button></div>`
+  $('sheet').innerHTML=p?`<div class="hd">${ic(p.k,p.t)}<div><h2>${esc(p.n)}</h2><div class="sub">Stopp ${route.n+1} von ${route.p.length}, ${(w=>w?`${weit(w.m+w.vor+w.nach)}, ${zeit(w.s)}`:weit(dist(route.s,p)*32)+' Luftlinie')(etappe(route.s,p))}${(g=>g?`<br>Noch ${weit(g[0])} und ${zeit(g[1])} für alle Stopps`:'')(rest())}</div></div><button class="x" data-a="rend" aria-label="Route beenden">${X}</button></div>${p.d?`<p>${esc(p.d)}</p>`:''}<div class="acts"><button class="btn p" data-a="rf">Gefunden, weiter</button><button class="btn" data-a="rs">Überspringen</button><button class="btn" data-a="rz">Details</button></div>`
    :`<div class="hd"><div><h2>Route geschafft</h2><div class="sub">Alle ${route.p.length} Stopps sind durch.</div></div></div><div class="acts"><button class="btn p" data-a="rend">Fertig</button></div>`}
+
+/* ---- Von A nach B ----
+   fahrt {a Start,b Ziel,art 'auto|velo|fuss',w Weg}, a und b: {x,y,i? Punkt,n Name}. fahrtW: was gerade auf der Karte gewählt wird, 'a' oder 'b' */
+let fahrt=null,fahrtW='';const etC=new Map(),FA={auto:['Auto','car'],velo:['Velo','bike'],fuss:['Zu Fuss','user']};
+function weg(a,b,art){if(!strassen){if(!layers?.street)return null;strassen=WEGE.netz(['highway','main','street','minor','weg'].flatMap(t=>(layers[t]||[]).flatMap(l=>l.g.map(g=>[t,g]))))}return strassen.weg(a,b,art)}
+const etappe=(a,b)=>{const k=[a.x,a.y,b.x,b.y].join();if(!etC.has(k)){const w=weg(a,b,'auto');if(!w)return null;if(etC.size>400)etC.clear();etC.set(k,w)}return etC.get(k)};
+const rest=()=>{let a=route.s,m=0,s=0;for(const i of route.p.slice(route.n)){const b=byId.get(i);if(!b)continue;const w=etappe(a,b);if(!w)return null;m+=w.m+w.vor+w.nach;s+=w.s;a=b}return route.n<route.p.length-1?[m,s]:null};
+const zeit=s=>{const m=Math.max(1,Math.round(s/60));return m<60?`ca. ${m} Min.`:`ca. ${Math.floor(m/60)} Std. ${m%60} Min.`};
+const stelle=(x,y)=>{const o={x,y},n=pois.reduce((a,b)=>dist(b,o)<(a?dist(a,o):2.5)?b:a,null)||labels.reduce((a,b)=>dist(b,o)<(a?dist(a,o):40)?b:a,null);return{x,y,n:n?(dist(n,o)<2.5?'Bei ':'Nahe ')+n.n:'Gewählte Stelle'}},alsZiel=p=>({x:p.x,y:p.y,i:p.i,n:p.n});
+/* Start oder Ziel setzen; fehlt eines, wird es als Nächstes auf der Karte gewählt */
+function fahrtSetz(o){route=null;setAddStill();fahrt={art:ls.g('fart','auto'),...fahrt,...o};fahrtW=!fahrt.a?'a':!fahrt.b?'b':'';sel=null;$('res').hidden=true;show('karte');if(!fahrtW)fahrtR(true);else{fsheet();draw()}}
+const setAddStill=()=>{if(adding)setAdd(false)};
+function fahrtR(zeig){const f=fahrt;f.w=weg(f.a,f.b,f.art);fsheet();if(zeig)fahrtZ();draw()}
+/* Ganze Route in den freien Teil über dem Blatt legen */
+function fahrtZ(){const f=fahrt,q=[f.a,f.b,...(f.w?.p||[]).map(([x,y])=>({x,y}))],c=Math.cos(cam.r),s=Math.sin(cam.r),U=q.map(p=>p.x*c-p.y*s),V=q.map(p=>p.x*s+p.y*c),a=Math.min(...U),b=Math.max(...U),d=Math.min(...V),e=Math.max(...V),breit=W>=700,ob=130,un_=breit?40:$('sheet').offsetHeight+35,li=breit?400:40;cam.z=Math.max(.2,Math.min((W-li-70)/(b-a+1),(H-ob-un_)/(e-d+1)/cam.t,24));
+  const mx=W/2-(li+(W-li-70)/2),my=H/2-(ob+(H-ob-un_)/2),uu=(a+b)/2+mx/cam.z,vv=(d+e)/2+my/cam.z/cam.t;cam.x=uu*c+vv*s;cam.y=vv*c-uu*s}
+function fahrtTap(x,y){let b=null,d=20;for(const p of vis){const q=px(p),m=Math.hypot(q[0]-x,q[1]-y);if(m<d){d=m;b=p}}const o=b?alsZiel(b):stelle(...un(x,y).map(v=>+v.toFixed(2)));fahrtSetz({[fahrtW]:o})}
+function fsheet(){const f=fahrt;if(!f)return;$('sheet').hidden=false;const w=f.w,Z=(k,p)=>`<button class="row wz${fahrtW===k?' an':''}" data-w="wahl-${k}"><span class="abk ${k}">${k.toUpperCase()}</span><span><small>${k==='a'?'Start':'Ziel'}</small><b>${fahrtW===k?'Tippe auf die Karte oder einen Punkt':esc(p?.n||'Noch offen')}</b></span>${p&&fahrtW!==k?'<em>Ändern</em>':''}</button>`;
+  const g=w&&w.m+w.vor+w.nach,luecke=w&&Math.max(w.vor,w.nach);
+  $('sheet').innerHTML=`<div class="hd"><div><h2>${fahrtW||!f.a||!f.b?'Route von A nach B':w?`${weit(g)}, ${zeit(w.s)}`:'Keine Route gefunden'}</h2>${w&&!fahrtW?`<div class="sub">${w.art[0]>50?`Davon ${weit(w.art[0])} Autobahn. `:''}Luftlinie ${weit(dist(f.a,f.b)*32)}</div>`:''}</div><button class="x" data-w="ende" aria-label="Route beenden">${X}</button></div>
+  ${Z('a',f.a)}${Z('b',f.b)}
+  ${fahrtW?`${fahrtW==='a'&&ich?`<div class="acts"><button class="btn" data-w="ich">Meine Position als Start</button></div>`:''}`:`<div class="seg" style="margin:8px 0 0">${Object.entries(FA).map(([k,[n]])=>`<button data-w="art-${k}" aria-pressed="${f.art===k}">${n}</button>`).join('')}</div>
+  ${w?luecke>150?`<p class="hw" style="margin:12px 0 0">${ico(luecke>700?'sailboat':'footprints')}<span>${w.nach>=w.vor?'Die letzten':'Die ersten'} ${weit(luecke)} haben keine eingezeichnete Strasse (gepunktet).${luecke>700?' Über Wasser brauchst du ein Boot oder einen Helikopter.':''}</span></p>`:'':'<p>Das Strassennetz ist noch nicht geladen. Versuch es gleich nochmals.</p>'}
+  <div class="acts"><button class="btn" data-w="tausch">Umkehren</button><button class="btn" data-w="alles">Übersicht</button></div><p class="sub" style="margin:10px 0 0">Zeit geschätzt mit Tempo ${f.art==='auto'?'50 bis 130':WEGE.MITTEL[f.art].v[1]}, ohne Einbahnen und Verkehr.</p>`}`}
+function fahrtK(e){const a=e.target.closest('[data-w]')?.dataset.w;if(!a)return false;const f=fahrt;
+  if(a==='neu'){fahrt=null;fahrtSetz(ich?{a:{...ich,n:'Meine Position'}}:{})}
+  else if(a==='ab'||a==='hin'){const p=sel?.i?alsZiel(byId.get(sel.i)):stelle(ort.x,ort.y);if(fahrt?.a&&fahrt.b)fahrt=null;if(a==='ab')fahrtSetz({a:p});else fahrtSetz({b:p,...(!fahrt?.a&&ich?{a:{...ich,n:'Meine Position'}}:{})})}
+  else if(a==='ende'){fahrt=null;fahrtW='';close()}
+  else if(a==='ich')fahrtSetz({a:{...ich,n:'Meine Position'}});
+  else if(a.startsWith('wahl-')){fahrtW=a.slice(5);fsheet();draw()}
+  else if(a.startsWith('art-')){f.art=a.slice(4);ls.s('fart',f.art);fahrtR()}
+  else if(a==='tausch'){[f.a,f.b]=[f.b,f.a];fahrtR()}else if(a==='alles'){fahrtZ();draw()}
+  return true}
 
 /* ---- Story ---- */
 const veil=m=>m.s&&!spo.has(m.i)&&!found.has(m.i);
@@ -748,7 +785,7 @@ function setIch(x,y,still){ich={x:+x.toFixed(2),y:+y.toFixed(2)};ls.s('ich',ich)
 let ort=null;
 /* Menü nach langem Drücken */
 function hier(x,y){ort={x,y};sel=null;const l=labels.reduce((a,b)=>dist(b,ort)<(a?dist(a,ort):40)?b:a,null),n=pois.reduce((a,b)=>dist(b,ort)<(a?dist(a,ort):2.5)?b:a,null);
-  $('sheet').hidden=false;$('sheet').innerHTML=`<div class="hd"><div><h2>${esc(n?.n||l?.n||'Diese Stelle')}</h2><div class="sub">${n&&l?esc(l.n)+', ':''}${ich?`${weit(dist(ich,ort)*32)} von deiner Position`:'Was möchtest du hier tun?'}${meter(x,y)>0?`, etwa ${meter(x,y)} m über Meer`:''}</div></div><button class="x" data-a="x" aria-label="Schliessen">${X}</button></div><div class="acts"><button class="btn p" data-a="h1">Ich bin hier</button><button class="btn" data-a="h2">Funde in der Nähe</button><button class="btn" data-a="h3">Route ab hier</button><button class="btn" data-a="h4">Eigener Punkt</button>${ich?'<button class="btn bad" data-a="h5">Position löschen</button>':''}</div>`}
+  $('sheet').hidden=false;$('sheet').innerHTML=`<div class="hd"><div><h2>${esc(n?.n||l?.n||'Diese Stelle')}</h2><div class="sub">${n&&l?esc(l.n)+', ':''}${ich?`${weit(dist(ich,ort)*32)} von deiner Position`:'Was möchtest du hier tun?'}${meter(x,y)>0?`, etwa ${meter(x,y)} m über Meer`:''}</div></div><button class="x" data-a="x" aria-label="Schliessen">${X}</button></div><div class="acts"><button class="btn p" data-a="h1">Ich bin hier</button><button class="btn" data-w="ab">Route ab hier</button><button class="btn" data-w="hin">Route hierher</button><button class="btn" data-a="h2">Funde in der Nähe</button><button class="btn" data-a="h3">Rundtour ab hier</button><button class="btn" data-a="h4">Eigener Punkt</button>${ich?'<button class="btn bad" data-a="h5">Position löschen</button>':''}</div>`}
 function hierT(a){const o=ort;if(a==='h1'){close();setIch(o.x,o.y)}if(a==='h2'){setIch(o.x,o.y,true);close();begl()}if(a==='h3'){close();sel={x:o.x,y:o.y};$('rte').onclick()}if(a==='h4')form({x:+o.x.toFixed(2),y:+o.y.toFixed(2)});if(a==='h5'){ich=null;ls.s('ich',null);close();say('Position gelöscht')}}
 
 /* ---- Eigene Fotos: verkleinert in der Gerätedatenbank ---- */
