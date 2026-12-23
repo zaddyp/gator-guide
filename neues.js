@@ -1,5 +1,6 @@
 /* Texte rund um die App: Versionsverlauf, Neuigkeiten, Tutorial und Anleitung */
 const VERLAUF=[
+{v:'1.10.0',d:'2026-12-23',t:['Neu: Leitfaden pro Kapitel unter «Story», mit Fristen, bester Reihenfolge für Missionen und Nebenquests und allem, was warten kann','Neu: Jede Mission und der Begleiter zeigen, was du vorher erledigen solltest','Neu: vollständiges Tutorial in Kapiteln, das du einzeln öffnen und später fortsetzen kannst','Ausführliche Anleitung für den Instagram-Export mit Hilfe bei Problemen']},
 {v:'1.9.0',d:'2026-12-23',t:['Neu: Routenplaner von A nach B über Strassen und Wege, mit Distanz und geschätzter Zeit für Auto, Velo und zu Fuss','Start und Ziel wählst du durch langes Drücken, durch Tippen auf die Karte oder bei jedem Punkt mit «Route hierher»','Die Rundtour durch Funde folgt jetzt ebenfalls den Strassen und zeigt Distanz und Zeit bis zum Schluss']},
 {v:'1.8.0',d:'2026-12-23',t:['27 statt 13 Anleitungen, nach Themen gegliedert und durchsuchbar, darunter Banktresore, dauerhafte Boosts, Geheimaufträge, verpassbare Waffen, Beziehung und Enden','Neu: Schritte führen direkt zum genauen Standort auf der Karte, zum Beispiel bei den fünf 1010-Wandgemälden. Der Punkt auf der Karte führt zurück zur Anleitung','Neu: Anleitungen, Missionen und Trophäen sind gegenseitig verknüpft','Fahndung überarbeitet: alle sechs Stufen mit Auslöser, Reaktion und Ausweg, alle Sternzustände und alle sieben Erkennungssymbole','Neu: kriminelles Profil mit allen Stufen, Voraussetzungen und Folgen','Neu: Übersicht der Symbole für Balken, Fahrzeuge, Handy und Spielkarte','Neu: «Eigene Symbole» unter «Mehr» liest eigene Bilder ein, als Datei oder einzeln']},
 {v:'1.7.0',d:'2026-12-23',t:['Neu: Eigene Kartendateien können Höhen mitbringen. Die 3D-Ansicht zeigt dann Berge und Hügel, mit Strassen, Gebäuden, Bäumen und Punkten darauf','Neu: Unter «Mehr» springt «Berge ansehen» zum höchsten Gipfel, daneben lassen sich die Berge ausschalten','Langes Drücken auf die Karte nennt die ungefähre Höhe über Meer, wenn die Kartendatei Höhen enthält','Die Meldung zu Videos ohne Beschreibung lässt sich ein- und ausklappen oder schliessen']},
@@ -13,6 +14,9 @@ const VERLAUF=[
 {v:'1.0.0',d:'2026-12-22',t:['Erste Version: Karte in 2D und 3D, Routen, Kartensets, Missionen, 55 Trophäen, Anleitungen und Videos']}];
 /* Neuigkeiten beim Start: Version, Symbol, Titel, Text, Ziel, Knopf */
 const NEUES=[
+['1.10.0','signpost','Leitfaden pro Kapitel','Unter «Story» siehst du, was du vor jeder Mission und vor dem Kapitelende erledigen musst und wann sich Nebenquests lohnen. Spätere Kapitel bleiben verdeckt.','lf','Zum Leitfaden'],
+['1.10.0','book-open','Ausführliches Tutorial','Es führt jetzt in Kapiteln durch die ganze App. Du kannst einzelne Teile ansehen und jederzeit aufhören.','tut','Tutorial starten'],
+['1.10.0','folder','Instagram Schritt für Schritt','Die Anleitung für den Export nennt jetzt jeden Knopf und hilft, wenn etwas nicht klappt.','ig','Zur Anleitung'],
 ['1.9.0','route','Route über Strassen','Drück lange auf die Karte und wähle «Route ab hier» oder «Route hierher». Du siehst Weg, Distanz und ungefähre Zeit. Auch jeder Punkt hat jetzt «Route hierher».','karte','Zur Karte'],
 ['1.8.0','map-pin','Vom Schritt direkt zum Standort','Die Anleitungen springen jetzt zum genauen Punkt auf der Karte, zum Beispiel dorthin, wo du für ein 1010-Wandgemälde stehen musst. Vom Punkt kommst du mit einem Tipp zurück.','a:mural','Wandgemälde öffnen'],
 ['1.8.0','siren','Fahndung und Profil im Detail','Alle sechs Fahndungsstufen, alle Sterne und Symbole und die Stufen deines kriminellen Profils, mit Voraussetzungen und Auswegen.','a:polizei','Anleitung öffnen'],
@@ -26,24 +30,58 @@ const NEUES=[
 ['1.5.0','camera','Eigene Fotos','Zu jedem Fundort und jeder Mission kannst du ein Foto ablegen, zum Beispiel einen Screenshot aus der PlayStation App. Die Fotos bleiben auf deinem Gerät.','',''],
 ['1.5.0','medal','Abzeichen und Sitzungen','Unter Sammeln, Fortschritt findest du 16 Abzeichen der App und deine letzten Spielsitzungen.','stand','Ansehen'],
 ['1.4.0','list-checks','Feinere Filter','Mit dem Pfeil neben einer Kategorie wählst du einzelne Arten, etwa nur Juweliere oder nur Tresore ohne Code. «Alles aus» leert die Karte.','filter','Filter öffnen']];
-/* Tutorial: Ansicht, Ziel (oder leer), Titel, Text, Unteransicht */
+/* Tutorial: Kapitel [Titel,Symbol,Schritte [Ansicht,Ziel (oder leer),Titel,Text,Aktion]], Aktionen stehen in app.js bei TA */
 const TOUR=[
-['karte','','Willkommen beim Gator Guide','Der Begleiter für GTA VI. Wir gehen kurz durch die fünf Bereiche unten. Du kannst jederzeit überspringen.'],
-['karte','.srch','Suchen und filtern','Such nach Fundorten, Missionen oder Gebäuden. «Filter» öffnet alle Kategorien samt Unterarten.'],
-['karte','#chips','Schnellwahl','Ein Tipp blendet ganze Gruppen ein, zum Beispiel alle Missionen oder Überfälle. «Alles aus» leert die Karte wieder.'],
-['karte','.zoom','Kartenwerkzeuge','3D, Drehen und Neigen, Route planen, eigenen Punkt setzen und zoomen. In 3D drehst du die Karte auch mit zwei Fingern.'],
-['karte','#bgl','Begleiter','Leg dein Gerät neben den Controller und öffne den Begleiter. Er zeigt die nächste Mission, Funde in deiner Nähe, Vorschläge und deinen Merkzettel.'],
-['karte','#cv','Lange drücken','Drück lange auf eine Stelle der Karte. Dort setzt du deine Position oder einen eigenen Punkt oder startest eine Route mit Distanz und Zeit.'],
-['sammeln','#sa','Sammeln','«Fundorte» listet alles nach Kategorie und Gebiet, «Kartensets» die 18 Sets. Unter «Fortschritt» gleichst du deinen PS5-Stand ab.'],
-['story','#st','Story','91 Missionen mit Startpunkt, Ablauf und Tipps sowie alle 55 Trophäen. Heikle Titel sind verdeckt.'],
-['hilfe','#hi','Hilfe','Anleitungen zum Spiel, zum Beispiel zu Fahndungssternen. Unter «Videos» sammelst du Links und deine Instagram-Sammlung.'],
-['info','#bk','Sicherung','Erstelle ab und zu eine Sicherung. Deine Häkchen, Notizen und Punkte lassen sich damit auf jedes Gerät mitnehmen.'],
-['info','#hz','Hilfe zur App','Hier startest du das Tutorial neu, liest die Anleitung und siehst, was sich geändert hat. Viel Spass in Vice City!']];
+['Überblick','map',[
+['karte','','Willkommen beim Gator Guide','Die App begleitet dich neben dem Spiel: Sie zeigt Fundorte, führt durch die Story und merkt sich, was du erledigt hast.'],
+['karte','nav','Fünf Bereiche','«Karte» für Orte, «Sammeln» für Listen und Fortschritt, «Story» für Missionen und Trophäen, «Hilfe» für Anleitungen und Videos, «Mehr» für Einstellungen.'],
+['karte','nav','Schnell nach oben','Tippe nochmals auf den offenen Bereich, und die Seite springt an den Anfang.'],
+['karte','','Spoiler','Heikle Missionstitel und spätere Kapitel sind verdeckt, bis du sie antippst oder die Mission abhakst.']]],
+['Karte','map-pin',[
+['karte','.srch','Suchen','Such nach Fundorten, Missionen, Läden oder Gebäuden. Es reicht ein Teil des Namens.'],
+['karte','#chips','Schnellwahl','Ein Tipp blendet ganze Gruppen ein, zum Beispiel alle Missionen. «Alles aus» leert die Karte. Wisch nach links für mehr.'],
+['karte','#flt [role=dialog]','Filter','Hier schaltest du jede Kategorie einzeln. Der Pfeil öffnet Unterarten, zum Beispiel nur Juweliere. «Offen» blendet Gefundenes aus.','filter'],
+['karte','#sheet','Einen Punkt öffnen','Tippe auf ein Symbol. Du siehst Beschreibung, Tipps und Funde in der Nähe. «Gefunden» hakt den Punkt ab.','punkt'],
+['karte','#cv','Lange drücken','Drück lange auf eine beliebige Stelle. Es öffnet sich ein Menü für genau diesen Ort.'],
+['karte','#sheet','Das Menü der Stelle','«Ich bin hier» setzt deine Position. Das Spiel gibt sie nicht weiter, darum machst du es selbst. Von hier startest du auch Routen und eigene Punkte.','lang'],
+['karte','#sheet','Routen','«Von A nach B» rechnet über Strassen, mit Distanz und geschätzter Zeit. Die Rundtour verbindet offene Funde.','route'],
+['karte','.zoom','Kartenwerkzeuge','3D, Route, eigener Punkt, Zoom und ganze Karte. In 3D drehst du mit zwei Fingern.']]],
+['Story und Leitfaden','flag',[
+['story','#st','Drei Ansichten','«Missionen» erklärt alle 91 Aufträge, «Leitfaden» sagt dir, was wann sinnvoll ist, «Trophäen» zeigt alle 55.','mis'],
+['story','#k1','Missionen abhaken','Tippe auf eine Mission für Startpunkt, Ablauf und Tipps. Der Kreis rechts hakt sie ab. Danach weiss die App, wo du stehst.','mis'],
+['story','#lfd .lks','Kapitel wählen','Der Leitfaden öffnet sich beim aktuellen Kapitel. Bist du schon weiter, wähle dein Kapitel und tippe auf «Ich bin schon hier».','lf'],
+['story','#lfd .lfg','Vor Abschluss erledigen','Alles, was später nicht mehr geht, nach Frist geordnet. «Unbedingt» kommt zuerst, «Lohnt sich» ist Zugabe.','lf'],
+['story','#lfd .lfr','Beste Reihenfolge','Die Etappen zeigen, wann du Missionen spielst und wann du sie für Nebenquests, Geld oder Sammeln unterbrichst.','lf'],
+['story','#tro .panel','Trophäen','Hak ab, was du auf der PS5 erreicht hast. Zu vielen Trophäen gibt es eine passende Anleitung.','tro']]],
+['Begleiter beim Spielen','gamepad-2',[
+['karte','#bgl','Den Begleiter öffnen','Leg dein Gerät neben den Controller und tippe auf diesen Knopf.'],
+['karte','#dlB .bgp:nth-of-type(1)','Sitzung','Startest du eine Sitzung, zählt die App Zeit und Funde. «Bildschirm anlassen» verhindert, dass das Gerät einschläft.','begl'],
+['karte','#dlB .bgp:nth-of-type(2)','Nächste Mission','Hier steht, was als Nächstes kommt und was du vorher erledigen solltest.','begl'],
+['karte','#dlB .bgp:nth-of-type(4)','Was soll ich machen?','Wähl 15, 30 oder 60 Minuten, und die App schlägt dir etwas Passendes vor. Darunter liegt dein Merkzettel.','begl']]],
+['Sammeln und Fortschritt','list-checks',[
+['sammeln','#sa','Fundorte als Liste','Alle Sammelobjekte nach Kategorie und Gebiet. Ein Tipp springt auf die Karte.','liste'],
+['sammeln','#sets','Kartensets','18 Sets mit Sammelkarten. Du siehst, welche dir noch fehlen.','sets'],
+['sammeln','#psGo','PS5-Abgleich','Ein Spielstand lässt sich nicht direkt auslesen. Fotografiere die Fortschrittsmenüs der PS5. Die App zeigt dir, welche, und hilft beim Übernehmen.','stand'],
+['sammeln','#ziele','35 Vorgaben für 100 %','Trag hier die Zahlen aus dem Spiel ein und sieh, was für 100 % noch fehlt.','stand']]],
+['Anleitungen und Videos','book-open',[
+['hilfe','#aq','Anleitungen','27 Anleitungen, zum Beispiel zu Fahndungssternen, Geld und versteckten Questreihen. Die Suche durchforstet alle Texte.','anl'],
+['hilfe','#vf','Videos sammeln','Füg einen Link zu Instagram, YouTube oder TikTok ein. Die App ordnet ihn einem Thema zu.','vid'],
+['hilfe','#igA > summary','Instagram-Sammlung','Du kannst eine ganze Sammlung übernehmen. Hier steht Schritt für Schritt, wie du sie aus Instagram exportierst.','ig']]],
+['Sichern und anpassen','save',[
+['info','#bk','Sicherung','Erstell ab und zu eine Sicherung, vor allem vor einem Gerätewechsel. Häkchen, Notizen und Punkte lassen sich überall wieder einlesen.'],
+['info','#pkB','Eigene Kartendatei','Hast du eine private Kartendatei, lädst du sie hier. Sie bleibt auf deinem Gerät.'],
+['info','#sy','Eigene Symbole','Genauso liest du eigene Bilder für Trophäen und Symbole ein.'],
+['info','#hz','Hilfe zur App','Hier startest du dieses Tutorial neu und findest Anleitung, Neuigkeiten und Versionsverlauf.']]],
+['Losspielen','signpost',[
+['story','#lfd .lks','Vor der ersten Mission','Öffne den Leitfaden zu Kapitel 1. Er sagt dir, was du vor Lucias Ankunft und vor dem Kapitelende erledigen musst.','lf'],
+['story','','Im Spiel','Speichere nach dem Prolog von Hand und leg für jedes Kapitel einen eigenen Spielstand an. Missionen lassen sich nicht wiederholen.','lf'],
+['karte','#bgl','Nach jeder Mission','Hak sie im Begleiter ab. So stimmen Leitfaden, Vorschläge und Fortschritt immer. Viel Spass in Vice City!']]]];
 const HANDBUCH=[
+['signpost','Leitfaden',['Unter «Story» zeigt der Leitfaden pro Kapitel, was du vor welcher Mission erledigen solltest, in welcher Reihenfolge du am besten spielst und was warten kann.','Die App erkennt dein Kapitel an den abgehakten Missionen. «Ich bin schon hier» hakt alle früheren auf einmal ab.','Fristen und Reihenfolge stammen aus mehreren Guides. Widersprechen sie sich, gilt die frühere Frist.']],
 ['map','Karte',['Tippe auf einen Punkt für Beschreibung, Bildlink und Videosuche. «Gefunden» hakt ihn ab, «Nächster in der Nähe» springt zum nächsten offenen Punkt derselben Art.','Lange drücken öffnet ein Menü für diese Stelle.','«3D» kippt die Karte. Der Knopf darunter dreht sie, der Winkel ändert die Neigung.']],
 ['list-checks','Filter',['Der Schalter zeigt oder versteckt eine Kategorie. Der Pfeil daneben öffnet die Arten.','«Offen», «Gefunden» und «Alle» gelten für Karte und Liste zugleich.','Unter «Verlässlichkeit» blendest du Punkte aus, die nur eine Quelle kennt.']],
 ['vault','Beute und Zusatzinfos',['Bei Gangverstecken, Banken und Läden steht, was dort zu holen ist. Tippe auf eine Zeile oder eine Nummer der kleinen Karte, um den Ort zu sehen. Der Haken rechts merkt sich, was du schon hast.','Unter «In der Nähe» stehen weitere Funde im Umkreis von 100 m.','Die Standorte sind ungefähr. Codes in Läden und Banken wechseln bei jedem Überfall.']],
-['folder','Videos',['Der Instagram-Export enthält zu jedem Beitrag Link, Konto, Beschreibung und Hashtags. Daraus bestimmt die App Titel, Thema, Schritte und Codes. Was nur im Video gesagt oder gezeigt wird, kennt sie nicht.','Unter «Bearbeiten» änderst du Titel und Thema oder fügst eine Notiz an.','«Deutsche Kurzfassungen mit Claude» fasst die Beschreibungen zusammen.']],
+['folder','Videos',['Der Instagram-Export enthält zu jedem Beitrag Link, Konto, Beschreibung und Hashtags. Daraus bestimmt die App Titel, Thema, Schritte und Codes. Was nur im Video gesagt oder gezeigt wird, kennt sie nicht.','Wie du den Export in Instagram erstellst, steht unter «Hilfe», «Videos», «So holst du deine Instagram-Sammlung».','Unter «Bearbeiten» änderst du Titel und Thema oder fügst eine Notiz an.','«Deutsche Kurzfassungen mit Claude» fasst die Beschreibungen zusammen.']],
 ['route','Routen',['Von A nach B: Drück lange auf die Karte oder öffne einen Punkt und wähle «Route hierher». Das zweite Ende tippst du auf der Karte an. Hast du deine Position gesetzt, ist sie der Start.','Die Rundtour verbindet offene Fundorte deiner Filter ab deiner Position, dem gewählten Punkt oder der Kartenmitte. Die Reihenfolge richtet sich nach der Luftlinie, der Weg folgt den Strassen.','Die Zeiten sind geschätzt. Einbahnen, Verkehr, Abkürzungen und Wasserwege kennt die App nicht. Gepunktete Stücke haben keine eingezeichnete Strasse.']],
 ['gamepad-2','Begleiter',['Eine Sitzung zählt Zeit, Funde, Missionen und Trophäen, bis du sie beendest.','«Bildschirm anlassen» verhindert, dass dein Gerät beim Spielen einschläft. Nicht jeder Browser unterstützt das.','Die Zeiten der Vorschläge sind grobe Schätzungen.','Der Merkzettel ist für alles, was du dir im Spiel merken willst: Codes, Fahrzeuge, offene Ziele.']],
 ['navigation','Deine Position',['Die App kann deine Position im Spiel nicht auslesen. Du setzt sie selbst mit langem Drücken.','Beim Abhaken springt sie zum Fund. Das lässt sich unter «Mehr» ausschalten.']],
