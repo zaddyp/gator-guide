@@ -12,6 +12,10 @@ Seite https://zaddyp.github.io/gator-guide/ im Browser öffnen und der Anleitung
 
 Neben dem Spiel zeigt die App die nächste Mission, offene Funde rund um eine selbst gesetzte Position und Vorschläge nach verfügbarer Zeit. Dazu kommen Sitzungen, Merkzettel, eigene Fotos (nur auf dem Gerät) und Abzeichen. Versionsverlauf, Neuigkeiten, Tutorial und Anleitung stehen in `neues.js`. Bei jeder neuen Version dort `VERLAUF` ergänzen und in `index.html` und `sw.js` die Nummer erhöhen.
 
+## Fortschritt
+
+Jede Angabe wird nur einmal gespeichert. `zuV()` in `app.js` legt fest, zu welchen der 35 Vorgaben ein Haken zählt, `folgen()` leitet weitere Haken ab (`stand._a`), `stand._o` merkt sich die Zahl der Haken bei einer Eingabe von Hand.
+
 ## Eigene Kartendatei
 
 Unter «Mehr» lässt sich eine eigene Kartendatei laden. Sie bleibt auf dem Gerät und gehört nicht in dieses Verzeichnis. Format: ZIP ohne Kompression mit `karte.json` (`{"app":"gator-guide","art":"karte","v":1,"name":"…","min":3,"max":6,"meer":"#2f90b0"}`) und Kacheln `z/x/y.jpg`. Eine Kachel deckt 256/2^z Karteneinheiten ab, eine Einheit sind 32 Meter. Freiwillig dazu `bauten.json` für die 3D-Ansicht: `{"v":2,"haus":[[Höhe, Stil, Farbe, [x,y,…], [Loch …]], …],"bahn":[[[x,y,…]], …],"pfeiler":[[x,y,…], …],"baum":[[Palmen x,y,…],[Laubbäume x,y,…]]}`, alles in Karteneinheiten. Stil ist `g` (Glas), `s` (Stein), `w` (Weiss), `d` (Art déco) oder leer. Für Berge in 3D freiwillig `hoehen.json` (`{"x":160,"y":200,"b":980,"h":1190,"q":2,"f":50}`) und `hoehen.bin`: b mal h Werte (Uint16, kleinstes Byte zuerst) ab Punkt x, y mit q Werten je Karteneinheit. Meter über Meer ist Wert durch f. Dieses Verzeichnis enthält keine Höhendaten.

@@ -105,7 +105,7 @@ function apply(snap){
   for(const d of snap.docs){const b=d.data()||{};if(d.id.startsWith('found-')){for(const[i,v]of Object.entries(b.ids||{}))if(v===1)f.add(i)}
     else if(d.id.startsWith('vid-')&&typeof b.u==='string')vv[d.id]=b;else if(d.id==='stand')sd=b.v||{};else if(d.id.startsWith('pin-')&&isFinite(b.x)&&isFinite(b.y))o[d.id.slice(4)]=b}
   for(const v of Object.values(pend)){if(v.t==='f')v.v?f.add(v.i):f.delete(v.i);else if(v.t==='d'){if(v.i==='stand')sd=v.d?.v||{};else if(v.d)vv[v.i]=v.d;else delete vv[v.i]}else if(v.d)o[v.i]=v.d;else delete o[v.i]}
-  found=f;own=o;vids=vv;stand=sd;keep();index();refresh()}
+  found=f;own=o;vids=vv;stand=sd;zC=null;keep();index();abgleich();refresh()}
 async function connect(){if(!window.claude?.use)return status('web');status('warte');
   try{const[db,user]=await Promise.all([window.claude?.use?.('db'),window.claude?.use?.('user')]);const id=await user?.id();
     if(!db||!id)return status('lokal');
@@ -114,12 +114,12 @@ async function connect(){if(!window.claude?.use)return status('web');status('war
     col0.onSnapshot(s=>{if(!s.metadata.fromCache){clearTimeout(tm);if(mode!=='fehler')status('konto')}apply(s)},()=>{clearTimeout(tm);col0=null;status('lokal')});
     Object.keys(pend).forEach(flush)
   }catch{status('lokal')}}
-function toggle(p){const v=found.has(p.i)?0:1;if(v&&an('folgt')&&ich)setIch(p.x,p.y,true);v?found.add(p.i):found.delete(p.i);push('f:'+p.i,{t:'f',k:p.k,i:p.i,v});refresh();if(v)abzNeu();say(v?p.k==='mission'?'Mission erledigt':'Als gefunden markiert':'Wieder offen')}
+function toggle(p){const v=found.has(p.i)?0:1;if(v&&an('folgt')&&ich)setIch(p.x,p.y,true);const gl=!v&&gleichK(p);setz(p.i,v,p.k);/* Gleiche Karte oder gleiches Heft: überall zurücknehmen */if(gl)for(const l of kBau().g)if(l.includes(p.i))l.forEach(i=>found.has(i)&&setz(i,0));const l=abgleich();refresh();if(v)abzNeu();say(v?(p.k==='mission'?'Mission erledigt':HAK[p.k]?`Als ${HAK[p.k].toLowerCase()} markiert`:'Als gefunden markiert')+auchT(l):'Wieder offen')}
 
 /* ---- Filter ---- */
 function index(){byId=new Map(P.map(p=>[p.i,p]));for(const[i,o]of Object.entries(own))byId.set('own-'+i,{i:'own-'+i,k:'own',x:+o.x,y:+o.y,n:String(o.n||'Eigener Punkt'),d:String(o.d||'')});if(sel&&!byId.has(sel.i))sel=null}
 const match=(p,on=F.on)=>on.has(p.k)&&!(p.t&&F.x.has(p.k+'|'+p.t))&&(F.st==='alle'||(F.st==='gef')===found.has(p.i))&&(!F.a||(F.a==='-'?!p.a:p.a===F.a))&&(!F.v||p.v||p.k==='own')&&(!F.s||p.k!=='card'||p.s===F.s);
-function refresh(){vis=[...byId.values()].filter(p=>match(p));ls.s('filter',{...F,on:[...F.on],x:[...F.x]});chips();draw();sub();if(!$('flt').hidden)filt(true);if(sel&&!$('sheet').hidden&&!$('pf'))card();else if(route&&!sel)rsheet()}
+function refresh(){zC=null;pzBild();vis=[...byId.values()].filter(p=>match(p));ls.s('filter',{...F,on:[...F.on],x:[...F.x]});chips();draw();sub();if(!$('flt').hidden)filt(true);if(sel&&!$('sheet').hidden&&!$('pf'))card();else if(route&&!sel)rsheet()}
 let chipOrder=null;
 function chips(){chipOrder??=Object.keys(K).sort((a,b)=>F.on.has(b)-F.on.has(a));const e=$('chips'),x=e.scrollLeft;e.innerHTML=(pk?`<button class="chip pre" data-pk="1" aria-pressed="${pkOn}">${ico('layers')}Detailkarte</button>`:'')+(F.on.size?`<button class="chip pre" data-off="1">${ico('x')}Alles aus</button>`:'')+PRE.map((p,i)=>`<button class="chip pre" data-pre="${i}" aria-pressed="${preOn(p)}">${ico(p[1])}${p[0]}</button>`).join('')+'<span class="sep"></span>'+chipOrder.map(k=>`<button class="chip" data-k="${k}" aria-pressed="${F.on.has(k)}">${ic(k)}${K[k][0]}</button>`).join('');e.scrollLeft=x}
 /* Schnellwahl: zeigt die ganze Gruppe; weitere Gruppen kommen dazu */
@@ -298,9 +298,9 @@ function pick(p,go,still){sel=p;if(!still&&!match(p)){F.on.add(p.k);F.x.delete(p
 function card(){if((route||fahrt)&&!sel)return;const p=byId.get(sel.i);if(!p)return close();const f=found.has(p.i);
   if(p.k==='mission'){const m=p.m,h=veil(m);$('sheet').innerHTML=`<div class="hd"><span class="nr">${m.nr}</span><div><h2>${esc(p.n)}</h2><div class="sub">${esc([!h&&m.n&&'«'+m.n+'»','Kapitel '+m.kap,FIG[m.w]].filter(Boolean).join(' · '))}</div></div><button class="x" data-a="x" aria-label="Schliessen">${X}</button></div>${h?'':`<p>${esc(m.d)}</p>`}<p class="wo">${ico('map-pin')}<span><b>${esc(m.o)}</b><small>${m.g?'Startgebäude bekannt':'Nur das Gebiet ist bekannt, der Punkt sitzt in dessen Mitte'}</small></span></p>${h?'':zurAnl(p.i)}<div class="acts"><button class="btn p" data-a="m">Ablauf und Tipps</button><button class="btn" data-a="f">${f?'Wieder offen':'Erledigt'}</button><button class="btn" data-w="hin">Route hierher</button><button class="btn" data-a="mn">Nächste Mission</button><button class="btn" data-a="ft">Foto</button></div>${ftBox(p)}`;return ftLoad(p)}
   $('sheet').innerHTML=`<div class="hd">${ic(p.k,p.t)}<div><h2>${esc(p.n)}</h2><div class="sub">${esc([K[p.k][0],p.k==='card'&&p.s,p.a].filter(Boolean).join(' · '))}</div></div><button class="x" data-a="x" aria-label="Schliessen">${X}</button></div>
-  ${teilVon(p)}${zurAnl(p.i)}${p.d?`<p>${esc(p.d)}</p>`:p.k==='own'||B.o[p.i]?'':'<p class="sub">Für diesen Punkt gibt es noch keine Beschreibung.</p>'}${planung(p)}${beute(p)}${p.u?'<p class="sub">Nur mit der Ultimate Edition.</p>':''}
+  ${teilVon(p)}${zurAnl(p.i)}${p.d?`<p>${esc(p.d)}</p>`:p.k==='own'||B.o[p.i]?'':'<p class="sub">Für diesen Punkt gibt es noch keine Beschreibung.</p>'}${zaehltT(p)}${planung(p)}${beute(p)}${p.u?'<p class="sub">Nur mit der Ultimate Edition.</p>':''}
   ${eig('alb:'+p.i)||bild(p)?`<img class="pic" alt="Spielansicht von ${esc(p.n)}" loading="lazy" src="${eig('alb:'+p.i)?.u||bild(p)}" onerror="this.remove()">`:''}${p.k==='own'?'':`<p class="sub">${p.v?'Position von einer zweiten Quelle bestätigt.':'Position nur aus einer Quelle.'} <a style="color:var(--acc)" href="https://gta6.fbritoferreira.com/?lang=de&id=${encodeURIComponent(p.i)}">${p.b?'Bild und Details':'Details'} an der Quelle</a> <a style="color:var(--acc);margin-left:10px" href="${esc(yt(vname(p)))}">Videos suchen</a></p>`}
-  <div class="acts"><button class="btn p" data-a="f">${f?'Wieder offen':'Gefunden'}</button><button class="btn" data-w="hin">Route hierher</button><button class="btn" data-a="n">Nächster in der Nähe</button>${p.k==='own'?'<button class="btn" data-a="e">Bearbeiten</button>':''}<button class="btn" data-a="ft">${fotos.has(p.i)?'Foto ersetzen':'Foto'}</button></div>${ftBox(p)}${wissen(p)}`;ftLoad(p);mini(p)}
+  <div class="acts"><button class="btn p" data-a="f">${f?'Wieder offen':hakT(p)}</button><button class="btn" data-w="hin">Route hierher</button><button class="btn" data-a="n">Nächster in der Nähe</button>${p.k==='own'?'<button class="btn" data-a="e">Bearbeiten</button>':''}<button class="btn" data-a="ft">${fotos.has(p.i)?'Foto ersetzen':'Foto'}</button></div>${ftBox(p)}${wissen(p)}`;ftLoad(p);mini(p)}
 $('sheet').onclick=e=>{if(e.target.closest('#plB>summary')){planAuf=!$('plB').open;ls.s('planauf',planAuf);return}if(anK(e)||fahrtK(e))return;const bz=e.target.closest('[data-bz]')?.dataset.bz,bk=e.target.closest('[data-bk]')?.dataset.bk;if(bz)return pick(byId.get(bz),true,true);if(bk)return toggle(byId.get(bk));if(e.target.closest('#nah>summary')){nahAuf=!$('nah').open;return}if(e.target.id==='mk')return miniTap(e);
   const a=e.target.closest('[data-a]')?.dataset.a;if(!a)return;const p=sel;if(a[0]==='r')return ract(a);
   if(a[0]==='h')return hierT(a);if(a==='ft'){ftFor=p.i;return $('ftF').click()}if(a==='fx')return ftDel(p.i);if(a==='m')return openM(p.i);if(a==='mn'){const l=P.filter(q=>q.k==='mission'),q=l.slice(p.m.nr).find(q=>!found.has(q.i));return q?pick(q,true):say('Keine weitere offene Mission')}if(a==='x')close();if(a==='f')toggle(p);if(a==='e')form(p);
@@ -388,10 +388,85 @@ function jlStand(){const e=$('jl');if(!e||e.contains(document.activeElement)&&do
   `<div class="bar" style="margin-top:16px"><i style="width:${ok/4*100}%"></i></div><p><b>${ok} von 4 Voraussetzungen für das beste Ende erfüllt</b></p>${H.length?`<h3 class="lh">Das hilft am meisten</h3><ol class="stp">${H.map(h=>`<li><span class="bx">${ico(h[1])}</span><span><b>${esc(h[2])}</b><br>${esc(h[3])}<span class="rl">${h[4].split(',').map(verw).filter(Boolean).join('')}</span></span></li>`).join('')}</ol>`:'<p>Mach jetzt einen eigenen Spielstand, bevor du Protective Custody startest.</p>'}
   <details class="lg" id="jlE"${endAuf?' open':''}><summary>Welche Enden sind möglich? (Spoiler)</summary><div style="padding-bottom:6px">${enden(b).map(([t,s,x])=>`<div class="ed"><b>${t}</b>${chip([s==='x'?'':s,{ok:'Erreichbar',m:'Möglich',x:'Gesperrt','':'Zurzeit nicht'}[s]])}<p>${x}</p></div>`).join('')}<p class="sub">Quellen: ${JLQ.map(u=>`<a href="${u}">${new URL(u).hostname.replace('www.','')}</a>`).join(', ')}. Sie sind sich nicht in allem einig.</p>${verw('g:enden')||''}</div></details>`}`}
 const JLQ=['https://www.videogameschronicle.com/guide/gta-6-all-endings-explained-how-to-get-every-ending/','https://www.gtabase.com/gta-6/articles/gta-6-endings-explained','https://timesaver.gg/blog/gta-6-endings','https://outputlag.com/guides/gta-6-endings/'];
-function jlSetz(k,v){const b={...stand._b};v==null||isNaN(v)?delete b[k]:b[k]=v;const s=jlSauber(b);if(Object.keys(s).length)stand._b=s;else delete stand._b;saveStand();jlStand()}
+function jlSetz(k,v){const b={...stand._b};v==null||isNaN(v)?delete b[k]:b[k]=v;const s=jlSauber(b);if(Object.keys(s).length)stand._b=s;else delete stand._b;abgleich();saveStand();jlStand()}
 function jlBind(){const e=$('jl');e.onclick=x=>{const h=x.target.closest('[data-jh]')?.dataset.jh;if(h){jlSetz('h',stand._b?.h===+h?null:+h);e.querySelector(`[data-jh="${h}"]`)?.focus();return}if(x.target.closest('#jlE>summary')){endAuf=!$('jlE').open;return}anK(x)};
   e.onchange=x=>{const k=x.target.dataset.jl;if(k){const v=x.target.value;jlSetz(k,v===''?null:+v);e.querySelector(`[data-jl="${k}"]`)?.focus()}else if(x.target.id==='jlG'){const t=x.target.value.replace(/[.,]\d{1,2}$/,'').replace(/\D/g,'');x.target.blur();jlSetz('g',t?Math.min(1e9,+t):null)}}}
 function openJL(){S.sa='stand';ls.s('sub',S);show('sammeln');setTimeout(()=>$('jl').scrollIntoView({block:'start'}),40)}
+
+
+/* ---- Gemeinsamer Fortschritt ----
+   Jede Angabe wird nur einmal erfasst. Häkchen auf Karte, Album und Story zählen selbst zu den 35 Vorgaben, Kartensets und Trophäen.
+   stand._a {Id:1 von der App gesetzt, 0 vom Nutzer bewusst entfernt}, stand._o {Vorgabe: Zahl der Häkchen bei der letzten Eingabe von Hand} */
+const GEW=id=>({story:50,aufgaben:6,gang:3,bank:2,payday:2,smash:2,stick:2,drogen:2,schmuck:2,scheine:2,tresor:2,autos:2})[id]||1;
+const AUTO=new Set('story aufgaben gang bank payday smash stick tresor kenton sets waink wasser lesen medi flamingo playlist styles rennen mini korb drohne stunts bret'.split(' '));
+const WRACK=['Belpoint Strait','Bobcat Dive Site','Urca de Cinco Torres','Nuestra Señora Lujuriosa','Urca de Santa Sierra','Nuestra Señora de la Noche','Nuestra Señora de la Ética Laxa'];
+const HEFT=/1159|ashesofglory|bodycopy|bombazo|childrenofwizard|dazzle|dickeddown|driveshaft|endowed|foiled|helpmehelpyou|highrollerz|lawlitigation|legendsofratface|lethalbydesign|lightscamera|manlygaze|offthehook|orca|passionbc|peche|remotestrike|rxmen|specialfriends|cowboysprayer|johnsons|triggerhappy|twopricks/;
+const kartN=p=>p.n.replace(/ · .*$/,'').replace(/^.*?(card|karte): /i,'').replace(/ \(Standard\)$/,'').trim(),kartOhne=p=>base(p.n)==='Ohne Namen';
+const heftK=p=>nrm(p.n).replace(/zwei idioten im gebusch/,'twopricks').replace(/[^a-z0-9]/g,'').match(HEFT)?.[0];
+/* Gleiches Stück an mehreren Fundorten: Karten und Hefte */
+const gleichK=p=>p.k==='card'?p.s&&!kartOhne(p)&&`c|${p.s}|${nrm(kartN(p))}`:p.k==='magazine'&&!/Stil|Tattoo/.test(p.t)&&heftK(p)?'h|'+heftK(p):null;
+/* Zu welchen Vorgaben zählt ein Punkt? Paare [Vorgabe, Schlüssel], gleiche Schlüssel zählen einmal */
+function zuV(p){const i=p.i;switch(p.k){
+  case'gang':return p.t?[['gang',i]]:[];case'bank':return p.t==='Mit Tresorraum'?[['bank',i],['tresor',i]]:[['bank',i]];
+  case'payday':case'smash':case'waink':case'flamingo':case'bret':return[[p.k,i]];
+  case'laden':return[['stick',i]];case'underwater':return[['wasser',i]];case'hoop':return[['korb',i]];case'drohne':return[['drohne',i]];
+  case'stunt':case'bridge':case'knife':return[['stunts',i]];case'basejump':return p.t==='BASE-Jumps'?[['stunts',i]]:[];
+  case'bookswap':return/^Büchertausch/.test(p.n)?[['lesen',i]]:[];case'watch':return[['styles',i]];
+  case'magazine':return/Stil|Tattoo/.test(p.t)?[['styles',nrm(p.n)]]:heftK(p)?[['lesen',heftK(p)]]:[];
+  case'rennen':return/trial|stunt run|drones/i.test(p.n)?[]:[['rennen',i]];case'spiele':return p.t==='Minigolf'?[['mini',i]]:[];
+  case'meditation':return/Jasons Haus/.test(p.n)?[['aufgaben',i]]:[['medi',i],['aufgaben',i]];case'labor':return[['aufgaben',i]];
+  case'vehicle':return/^vehicle-request/.test(i)&&/Moses|Randy/.test(p.n)?[['aufgaben',i]]:[];
+  case'card':return p.s?[['s:'+p.s,gleichK(p)||i]]:[];default:return[]}}
+const ZQ=['https://www.gtabites.com/guides/gta-6-100-percent-completion','https://gtaculture.com/guides/gta-6-100-percent-completion','https://timesaver.gg/blog/gta-6-100-percent-completion'];
+let kb=null,zC=null,bereit=false;
+/* Nachschlagetabellen, neu sobald Punkte dazukommen */
+function kBau(){if(kb?.n===P.length&&kb.b===B)return kb;const g=new Map(),wr=WRACK.map(()=>[]),pl={};for(const p of P){const k=gleichK(p);if(k)g.has(k)?g.get(k).push(p.i):g.set(k,[p.i]);if(p.k==='treasure'){const n=WRACK.findIndex(w=>p.n.endsWith(`(${w})`));if(n>=0)wr[n].push(p.i)}if(p.k==='playlist')(pl[p.n.replace(/ \d+$/,'')]??=[]).push(p.i)}
+  const gr={};for(const p of P)if(p.k==='gang'&&p.t)(gr[p.t]??=[]).push(p.i);return kb={n:P.length,b:B,g:[...g.values()].filter(l=>l.length>1),wr:wr.filter(l=>l.length),pl:Object.values(pl),gr:Object.values(gr),reihe:new Set(REIH().flatMap(teile))}}
+function zaehl(X){const k=kBau(),m={},n={};let uhr=0;for(const i of X){if(/^m\d+$/.test(i))n.story=(n.story||0)+1;else if(k.reihe.has(i))(m.aufgaben??=new Set).add(i);else{const p=byId.get(i);if(!p)continue;if(p.k==='watch'&&++uhr>34)continue;for(const[z,s]of zuV(p))(m[z]??=new Set).add(s)}}
+  for(const z in m)n[z]=m[z].size;const voll=l=>l.every(i=>X.has(i));n.kenton=k.wr.filter(voll).length;n.playlist=k.pl.filter(voll).length;return n}
+const BODEN={t15:['stunts',250],t17:['schuss',42],t19:['rennen',20],t22:['sets',3],t23:['waink',100],t24:['heraus',50],t25:['fahrz',100],t41:['tresor',5],t45:['scheine',250000]};
+/* Stand einer Vorgabe: Häkchen, dazu Eingaben von Hand. Neue Häkchen kommen zur eingegebenen Zahl hinzu */
+function wertX(id,n,T){const z=C.ziele.find(z=>z.i===id),max=z?z.v||(AUTO.has(id)?z.z:Infinity):C.sets[id.slice(2)]??Infinity,h=stand[id];let a=n[id]||0;
+  if(id==='sets')a=Object.keys(C.sets).filter(s=>wertX('s:'+s,n,T)>=C.sets[s]).length;
+  let v=Math.min(max,Math.max(a,h==null?0:h+Math.max(0,a-(stand._o?.[id]??a))));for(const t in BODEN)if(BODEN[t][0]===id&&T(t))v=Math.max(v,BODEN[t][1]);if(z&&T('t14'))v=Math.max(v,z.z);return Math.max(v,Math.min(h||0,max))}
+const hand=i=>found.has(i)&&stand._a?.[i]!==1,haken=()=>zC??=zaehl(found),zStand=id=>wertX(id,haken(),hand);
+const hakenZ=id=>id==='sets'?Object.keys(C.sets).filter(s=>(haken()['s:'+s]||0)>=C.sets[s]).length:haken()[id]||0;
+function setWert(id,n){const a=hakenZ(id);stand._o={...stand._o};if(!n||n<=a){delete stand[id];delete stand._o[id]}else{stand[id]=n;stand._o[id]=a}return n>=a||!n&&!a}
+const prozent=()=>{let s=0;for(const z of C.ziele)s+=GEW(z.i)*Math.min(1,zStand(z.i)/z.z);return s},prozT=(n,k=0)=>(Math.floor(n*10**k+1e-9)/10**k).toLocaleString('de-CH',{minimumFractionDigits:k});
+/* Was folgt aus den Häkchen? Gleichbedeutend in beide Richtungen, danach einseitige Regeln */
+const GLEICH=[['t2','m2'],['t8','m30'],['t9','m59'],['t10','m76'],['t11','m77'],['t12','m82'],['t13','m89'],['t7','m91'],['t27','g-sf-cal-1'],['t28','g-sf-andy-5'],['t29','g-sf-kentonq-3'],['t30','g-sf-billy-5'],['t32','g-sf-randy-5'],['t33','g-sf-tyrone-2'],['t44','gang-operation-004'],['g-lf-tresortipp','g-sf-yasmani-6']];
+function folgen(H,zu){const X=new Set(H),k=kBau(),R=REIH(),j=stand._b||{};let neu=true;const add=i=>{if(i&&!X.has(i)&&!zu.has(i)){X.add(i);neu=true}},alle=l=>l.every(i=>X.has(i)),T=t=>X.has(t);
+  for(let n=0;neu&&n<20;n++){neu=false;
+    for(const[a,b]of GLEICH){if(X.has(a))add(b);if(X.has(b))add(a)}
+    /* Ein neues Kapitel beginnt erst, wenn alle Hauptmissionen des vorigen erledigt sind */
+    let sp=X.has('m91')?6:0;for(const c of C.kapitel)if(c.m.some(m=>X.has(m.i)))sp=Math.max(sp,c.n);for(const c of C.kapitel){const l=c.m.map(m=>m.i),t='t'+(c.n+2);if(c.n<sp||c.n<5&&X.has(t))l.forEach(add);if(c.n<5&&alle(l))add(t)}
+    for(const a of R)a.m.forEach((m,i)=>{if(X.has(m.i)&&m.f!==1)a.m.slice(0,m.f===2?i-1:i).forEach(v=>add(v.i))});
+    const z8=R.filter(a=>a.z===1);if(z8.length>=8&&z8.filter(a=>alle(teile(a))).length>=8)add('t31');
+    for(const l of k.g)if(l.some(i=>X.has(i)))l.forEach(add);
+    for(const[i,o]of Object.entries(B.o)){if(byId.get(i)?.k!=='gang')continue;const l=o.w.map(w=>byId.has(w[3])?w[3]:'');if(X.has(i))l.forEach(add);else if(l.length&&l.every(q=>q&&X.has(q)))add(i)}
+    if(k.gr.length>=9&&k.gr.every(l=>l.some(i=>X.has(i))))add('t43');
+    const mu=[1,2,3,4,5].map(n=>'mural-00'+n);if(X.has('g-lf-wand'))mu.forEach(add);if(alle(mu))add('g-lf-wand');if(mu.some(T))add('g-lf-beitrag');
+    if(X.has('g-lf-billy')){add('g-sf-billy-1');add('g-sf-bret-1')}if(T('g-sf-billy-1')&&T('g-sf-bret-1'))add('g-lf-billy');
+    if(j.g>=5000)add('g-lf-sparen');if(j.g>=ZIELG)add('g-lf-zweimio');if(j.h===4)add('g-lf-hot');if(j.j===0&&j.l===0)add('g-lf-profil5');
+    const c=zaehl(X),w=id=>wertX(id,c,t=>H.has(t));for(const t in BODEN)if(w(BODEN[t][0])>=BODEN[t][1])add(t);if(w('medi')>=18)add('t21');if(w('bret')>=15)add('g-sf-bret-2');
+    if(C.ziele.every(z=>w(z.i)>=z.z))add('t14');if(C.trophaeen.every(t=>t.i==='t1'||X.has(t.i)))add('t1')}
+  return X}
+const artVon=i=>/^t\d+$/.test(i)?'trophy':/^m\d+$/.test(i)?'mission':/^g-/.test(i)?'guide':byId.get(i)?.k;
+/* Häkchen von Hand setzen oder entfernen, danach abgleich() */
+function setz(i,v,k=artVon(i)){const a={...stand._a};if(v){found.add(i);delete a[i]}else{found.delete(i);a[i]=0}stand._a=a;zC=null;push('f:'+i,{t:'f',k,i,v:v?1:0})}
+/* Leitet alles Weitere ab und speichert Änderungen. Gibt die neu gesetzten Ids zurück */
+function abgleich(){zC=null;if(!bereit||mode==='warte'||!C.ziele.length)return[];const vor=JSON.stringify([stand._a||{},stand._o||{}]),a={...stand._a},zu=new Set(Object.keys(a).filter(i=>a[i]===0&&!found.has(i)));
+  if(!stand._o){stand._o={};const n=zaehl(found);for(const k of[...C.ziele.map(z=>z.i),...Object.keys(C.sets).map(s=>'s:'+s)])if(stand[k]!=null)stand._o[k]=k==='sets'?hakenZ(k):n[k]||0}
+  const H=new Set([...found].filter(i=>a[i]!==1)),X=folgen(H,zu),auch=folgen(H,new Set),neu=[];
+  for(const i of X)if(!found.has(i)){const k=artVon(i);if(!k)continue;found.add(i);a[i]=1;neu.push(i);push('f:'+i,{t:'f',k,i,v:1})}
+  for(const i in a)if(a[i]===1){if(!X.has(i)){if(found.delete(i)){const k=artVon(i);if(k)push('f:'+i,{t:'f',k,i,v:0})}delete a[i]}}else if(!auch.has(i)||found.has(i))delete a[i];
+  stand._a=a;zC=null;if(vor!==JSON.stringify([stand._a,stand._o]))saveStand();return neu}
+const auchT=l=>{const t=l.filter(i=>/^t\d+$/.test(i)).map(i=>C.trophaeen.find(x=>x.i===i)?.t);return l.length?t.length===1?`. Trophäe «${t[0]}» ebenfalls`:`. ${l.length===1?'1 weiterer Haken':l.length+' weitere Haken'} automatisch gesetzt`:''};
+/* Beschriftung des Hakens, passend zur Art */
+const HAK={gang:'Ausgeraubt',bank:'Ausgeraubt',payday:'Ausgeraubt',smash:'Ausgeraubt',laden:'Ausgeraubt',rennen:'Gewonnen',drohne:'Geschafft',stunt:'Geschafft',bridge:'Geschafft',knife:'Geschafft',basejump:'Geschafft',hoop:'Getroffen',meditation:'Meditiert',labor:'Erledigt',waink:'Gescannt'},hakT=p=>HAK[p.k]||'Gefunden';
+const zaehltT=p=>{const l=[...new Set(zuV(p).map(z=>z[0]))].map(z=>{const o=C.ziele.find(x=>x.i===z);return o?`${o.t} ${nf(zStand(z))} / ${nf(o.v||o.z)}`:z.startsWith('s:')?`Set ${z.slice(2)} ${zStand(z)} / ${C.sets[z.slice(2)]}`:''}).filter(Boolean);return l.length?`<p class="sub zv">${ico('list-checks')}<span>Zählt zu: ${esc(l.join(', '))}</span></p>`:''};
+/* Kleine Anzeige auf der Karte */
+function pzBild(){const e=$('pz');if(!e)return;const n=C.ziele.length?prozent():0;e.hidden=!an('proz')||!C.ziele.length;e.style.setProperty('--p',n);$('pzT').textContent=prozT(n)+' %';e.setAttribute('aria-label',`Fortschritt ${prozT(n,1)} Prozent, Details öffnen`)}
 
 /* ---- Suche über alles ---- */
 let suM={};
@@ -425,7 +500,7 @@ const ALB=[['waffe','Besondere Waffen','crosshair',p=>p.k==='uweapon',1],['moses
 /* Eigenes Bild aus der Symboldatei: Platz alb:<Punkt-Id> */
 const albG=e=>e.ps.map(p=>eig('alb:'+p.i)).find(Boolean);
 let albF='',albA=new Set(),albM={},albC={};
-const albN=p=>p.k==='card'?base(p.n):p.n.replace(/ \((Anfrage von|Randys|Wymans|Moses’?) ?\w*\)$/,'');
+const albN=p=>p.k==='card'?kartN(p):p.n.replace(/ \((Anfrage von|Randys|Wymans|Moses’?) ?\w*\)$/,'');
 function albKap(){const key=P.length;if(albC.key===key)return albC.k;const mach=(ps,zus)=>{const m=new Map();for(const p of ps){const n=albN(p),k=zus?nrm(n):p.i;m.has(k)?m.get(k).ps.push(p):m.set(k,{n,ps:[p]})}return[...m.values()].map(e=>({...e,b:e.ps.find(p=>p.b)})).sort((a,b)=>a.n.localeCompare(b.n,'de',{numeric:true}))};
   const L=ALB.map(([i,t,s,f,z])=>({i,t,s,e:mach(P.filter(f),z)}));for(const[s,n]of Object.entries(C.sets).sort((a,b)=>a[0].localeCompare(b[0]))){const a=P.filter(p=>p.k==='card'&&p.s===s),o=a.filter(p=>base(p.n)==='Ohne Namen').length;L.push({i:'k-'+s,t:s,s:'wallet-cards',karte:1,n,o,e:mach(a.filter(p=>base(p.n)!=='Ohne Namen'),1)})}
   albC={key,k:L.filter(k=>k.e.length)};return albC.k}
@@ -441,7 +516,7 @@ function albZeig(e){if(e.ps.length===1){show('karte');return pick(e.ps[0],true)}
 function albTap(x){const t=x.target,s=t.closest('.alb>summary'),f=t.closest('[data-af]')?.dataset.af,m=t.closest('[data-am]')?.dataset.am,a=t.closest('[data-al]')?.dataset.al,h=t.closest('[data-ah]')?.dataset.ah;
   if(s){x.preventDefault();const k=s.parentNode.dataset.ak;albA.has(k)?albA.delete(k):albA.add(k);album();$('album').querySelector(`[data-ak="${CSS.escape(k)}"]>summary`)?.focus({preventScroll:true})}
   else if(f!=null){albF=f;album()}else if(m){albM[m]=(albM[m]||24)+48;album()}else if(a)albZeig(albE(a));
-  else if(h){const e=albE(h),d=e.ps.filter(p=>found.has(p.i));if(!d.length&&e.ps.length>1)return albZeig(e);if(d.length>1)return albZeig(e);toggle(d[0]||e.ps[0]);$('album').querySelector(`[data-ah="${CSS.escape(h)}"]`)?.focus({preventScroll:true})}}
+  else if(h){const e=albE(h),d=e.ps.filter(p=>found.has(p.i));if(!d.length&&e.ps.length>1)return albZeig(e);toggle(d[0]||e.ps[0]);$('album').querySelector(`[data-ah="${CSS.escape(h)}"]`)?.focus({preventScroll:true})}}
 
 /* ---- Suche, Liste, Fortschritt ---- */
 const row=p=>`<div class="row${found.has(p.i)?' done':''}"><button data-go="${esc(p.i)}" style="display:flex;gap:12px;align-items:center;flex:1;text-align:left;padding:0;min-height:44px">${ic(p.k,p.t)}<span style="flex:1"><b>${esc(p.n)}</b><small>${esc((p.m?[p.m.o,'Kapitel '+p.m.kap]:[p.a,p.d]).filter(Boolean).join(' · ')||K[p.k][0])}</small></span></button><button class="ck" data-ck="${esc(p.i)}" aria-pressed="${found.has(p.i)}" aria-label="Gefunden">${CK}</button></div>`;
@@ -465,7 +540,7 @@ function list(){const by={};for(const p of byId.values())(by[p.k]??=[]).push(p);
     return`<details class="kat" data-l="${id}"${op?' open':''}><summary>${ic(k)}<div><b>${K[k][0]}</b><span class="bar" style="display:block;--c:${K[k][1]}"><i style="width:${d/all.length*100}%"></i></span></div><span>${nf(d)} / ${nf(all.length)}</span></summary>${h}</details>`}).join('')}</div>`}).join('')}
 $('li').onclick=e=>{const s=e.target.dataset.ls;if(s){F.st=s;refresh()}};
 function prog(){const n={},d={};for(const p of byId.values()){n[p.k]=(n[p.k]||0)+1;if(found.has(p.i))d[p.k]=(d[p.k]||0)+1}
-  const zs=C.ziele,ok=zs.filter(z=>(stand[z.i]||0)>=z.z).length,f=zs.reduce((a,z)=>a+Math.min(1,(stand[z.i]||0)/z.z),0)/(zs.length||1);$('pn').textContent=ok+' von 35';$('pt').textContent='Vorgaben für 100 % erfüllt';$('pb').style.width=f*100+'%';ziele();psInfo();jlStand();mehrF();
+  const zs=C.ziele,ok=zs.filter(z=>zStand(z.i)>=z.z).length,f=prozent();$('pn').textContent=prozT(f,1)+' %';$('pt').textContent=`Spielfortschritt, ${ok} von 35 Vorgaben erfüllt`;$('pb').style.width=f+'%';ziele();psInfo();jlStand();mehrF();
   $('prog').innerHTML='<p class="sub" style="margin:18px 0 0">Darunter: deine abgehakten Punkte auf der Karte.</p>'+[0,1,2,4,5].map(i=>`<div class="gh"><h2>${G[i]}</h2></div><div class="panel">${Object.keys(K).filter(k=>K[k][3]===i).map(k=>`<button class="row" data-k="${k}">${ic(k)}<span><b>${K[k][0]}</b><span class="bar" style="display:block;--c:${K[k][1]}"><i style="width:${(d[k]||0)/(n[k]||1)*100}%"></i></span></span><span style="flex:none;font-size:14px;font-variant-numeric:tabular-nums">${nf(d[k]||0)} / ${nf(n[k]||0)}</span></button>`).join('')}</div>`).join('')}
 $('prog').onclick=e=>{const k=e.target.closest('[data-k]')?.dataset.k;if(k){F.on=new Set([k]);F.x.clear();F.a=F.s=F.v='';F.st='offen';close();show('karte');fit();refresh()}};
 addEventListener('claude:export',e=>e.detail.setRows('#list',ord().map(p=>({Kategorie:K[p.k][0],Name:p.n,Gebiet:p.a||'',Beschreibung:p.d||'',Gefunden:found.has(p.i)?'ja':'nein'}))));
@@ -485,8 +560,7 @@ const part={};async function get(f,size){const r=await fetch(f+VER);if(!r.ok)thr
 async function load(){try{
   const[m,f]=await Promise.all([get('karte.json'),get('fundorte.json'),fetch('inhalt.json'+VER).then(r=>r.json()).then(c=>C=c)]);const L={};add(L,m);
   window.geladen=true;try{sessionStorage.removeItem('neu')}catch{}layers=L;P=f.filter(p=>K[p.k]);P.push(...starts());index();$('load').hidden=true;refresh();connect();boot();loadPack();loadSy();
-  fetch('orte.json'+VER).then(r=>r.json()).then(o=>{P=P.concat(o.filter(p=>K[p.k]));index();refresh()}).catch(()=>say('Orte und Dienste konnten nicht geladen werden'));
-  fetch('beute.json'+VER).then(r=>r.json()).then(setB).catch(()=>{});
+  Promise.allSettled([fetch('orte.json'+VER).then(r=>r.json()).then(o=>{P=P.concat(o.filter(p=>K[p.k]));index();refresh()}),fetch('beute.json'+VER).then(r=>r.json()).then(setB)]).then(l=>{if(l[0].status==='rejected')say('Orte und Dienste konnten nicht geladen werden');/* Nur mit vollständigen Daten ableiten, sonst gingen Häkchen verloren */if(l.every(x=>x.status==='fulfilled')){bereit=true;if(abgleich().length)refresh()}});
   fetch('plan.json'+VER).then(r=>r.json()).then(setU).catch(()=>{});
   fetch('detail.json'+VER).then(r=>r.json()).then(d=>{add(L,d);draw()}).catch(()=>{});
  }catch(e){$('load').innerHTML='<b>Karte konnte nicht geladen werden</b><p class="sub">Prüfe die Verbindung.</p><button class="btn p" id="rt">Nochmals versuchen</button>';$('rt').onclick=()=>location.reload()}}
@@ -497,7 +571,7 @@ const S=ls.g('sub',{sa:'liste',st:'mis',hi:'anl'}),VS={sammeln:'sa',story:'st',h
 function sub(){const id=VS[view];if(!id)return;const v=S[id];$(id).querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.s===v));$('v-'+view).querySelectorAll('[data-p]').forEach(e=>e.hidden=e.dataset.p!==v);
   ({liste:list,sets,album,stand:prog,mis,lfd,neb,tro,anl,vid:vlist})[v]()}
 for(const id of Object.values(VS))$(id).onclick=e=>{const s=e.target.dataset.s;if(s){if(S[id]===s)return hoch();S[id]=s;ls.s('sub',S);sub();$('v-'+view).scrollTop=0}};
-const flip=(k,i)=>{const v=found.has(i)?0:1;v?found.add(i):found.delete(i);push('f:'+i,{t:'f',k,i,v});refresh();if(v)abzNeu()};
+const flip=(k,i)=>{const v=found.has(i)?0:1;setz(i,v,k);const l=abgleich();refresh();if(v){abzNeu();if(l.length)say('Gespeichert'+auchT(l))}};
 const ckb=(k,i,l)=>`<button class="ck" data-t="${k}" data-i="${i}" aria-pressed="${found.has(i)}" aria-label="${l}">${CK}</button>`;
 /* innerHTML ersetzen, offene Aufklapper und Fokus behalten */
 const put=(id,html)=>{const e=$(id),o=[...e.querySelectorAll('details[open]')].map(d=>d.id),f=document.activeElement?.dataset?.i;e.innerHTML=html;o.forEach(i=>{const d=i&&$(i);if(d)d.open=true});if(f)e.querySelector(`[data-i="${CSS.escape(f)}"]`)?.focus({preventScroll:true})};
@@ -506,9 +580,9 @@ const showOn=ks=>{F.on=new Set(ks);F.x.clear();F.a=F.v=F.s='';F.st='offen';route
 /* ---- Kartensets ---- */
 const base=n=>{const t=n.replace(/ · .*$/,'').replace(/^.*?(card|karte): /i,'').replace(/ \([^)]*\)$/,'').trim();return/karte$|^karte |^(America's Hero card)$/i.test(t)?'Ohne Namen':t};
 function sets(){const by={};for(const p of P)if(p.k==='card')((by[p.s]??={})[base(p.n)]??=[]).push(p);
-  put('sets','<p class="sub">Tippe auf ein Set, um seine Karten zu sehen. Die Zahl nennt abgehakte Fundorte im Verhältnis zu den Karten im Spiel. Mehrere Fundorte können zur gleichen Karte gehören. Nach einem PS5-Abgleich gilt die höhere Zahl.</p>'+Object.entries(C.sets).sort((a,b)=>a[0].localeCompare(b[0])).map(([s,n],x)=>{const g=by[s]||{},a=Object.values(g).flat(),d=a.filter(p=>found.has(p.i)).length;
-    return`<details class="panel" id="set${x}"><summary>${ic('card')}<div><b>${esc(s)}</b><span class="bar" style="display:block;--c:${K.card[1]}"><i style="width:${Math.min(100,Math.max(d,stand['s:'+s]||0)/n*100)}%"></i></span></div><span style="font-variant-numeric:tabular-nums">${Math.min(Math.max(d,stand['s:'+s]||0),n)} / ${n}</span></summary><div style="padding:0 12px 12px"><button class="btn" data-set="${esc(s)}" style="width:100%">Auf der Karte zeigen</button></div>${Object.entries(g).sort((a,b)=>(a[0]==='Ohne Namen')-(b[0]==='Ohne Namen')||a[0].localeCompare(b[0])).map(([b,ps])=>ps.map(row).join('')).join('')}</details>`}).join(''))}
-$('album').onclick=albTap;jlBind();document.querySelectorAll('.lup').forEach(b=>b.onclick=sucheAuf);
+  put('sets','<p class="sub">Tippe auf ein Set, um seine Karten zu sehen. Die Zahl nennt deine verschiedenen Karten im Verhältnis zu allen im Spiel. Liegt die gleiche Karte an mehreren Orten, genügt ein Haken, die anderen setzt die App selbst.</p>'+Object.entries(C.sets).sort((a,b)=>a[0].localeCompare(b[0])).map(([s,n],x)=>{const g=by[s]||{},w=zStand('s:'+s);
+    return`<details class="panel" id="set${x}"><summary>${ic('card')}<div><b>${esc(s)}</b><span class="bar" style="display:block;--c:${K.card[1]}"><i style="width:${w/n*100}%"></i></span></div><span style="font-variant-numeric:tabular-nums">${w} / ${n}</span></summary><div style="padding:0 12px 12px"><button class="btn" data-set="${esc(s)}" style="width:100%">Auf der Karte zeigen</button></div>${Object.entries(g).sort((a,b)=>(a[0]==='Ohne Namen')-(b[0]==='Ohne Namen')||a[0].localeCompare(b[0])).map(([b,ps])=>ps.map(row).join('')).join('')}</details>`}).join(''))}
+$('album').onclick=albTap;$('pz').onclick=()=>{S.sa='stand';ls.s('sub',S);show('sammeln');$('v-sammeln').scrollTop=0};jlBind();document.querySelectorAll('.lup').forEach(b=>b.onclick=sucheAuf);
 $('sets').onclick=e=>{const s=e.target.dataset.set;if(s){showOn(['card']);F.s=s;refresh()}else go(e)};
 
 /* ---- Route ---- */
@@ -593,7 +667,7 @@ function lfd(){if(!C.kapitel.length)return;const j=kapJetzt(),n=lk||j,k=C.kapite
   <div class="gh"><h2>Kann warten</h2></div><div class="panel pad lfw">${l.w.map(w=>`<div><p>${lfT(w[0])}</p>${lfRef('',w[2])}</div>`).join('')}</div>
   <p class="sub">Zusammengestellt aus mehreren Guides. Sie widersprechen sich teilweise bei Fristen, dann gilt hier die frühere. Die Reihenfolge ist eine Empfehlung.</p><div class="lnk">${l.q.map(u=>`<a href="${esc(u)}">${site(u)}</a>`).join('')}</div>`)}
 function openL(n){lk=n;S.st='lfd';ls.s('sub',S);show('story');$('v-story').scrollTop=0}
-$('lfd').onclick=e=>{if(tick(e)||anK(e))return;const d=e.target.closest('[data-lk],[data-lz],[data-lh]')?.dataset;if(!d)return;if(d.lk){lk=+d.lk;lfd();$('v-story').scrollTop=0}else if(d.lz){lfS.add(+d.lz);lfd()}else{const l=C.kapitel.filter(k=>k.n<+d.lh).flatMap(k=>k.m).filter(m=>!found.has(m.i));for(const m of l){found.add(m.i);push('f:'+m.i,{t:'f',k:'mission',i:m.i,v:1})}lk=+d.lh;refresh();abzNeu();say(l.length===1?'1 Mission abgehakt':l.length+' Missionen abgehakt')}};
+$('lfd').onclick=e=>{if(tick(e)||anK(e))return;const d=e.target.closest('[data-lk],[data-lz],[data-lh]')?.dataset;if(!d)return;if(d.lk){lk=+d.lk;lfd();$('v-story').scrollTop=0}else if(d.lz){lfS.add(+d.lz);lfd()}else{const l=C.kapitel.filter(k=>k.n<+d.lh).flatMap(k=>k.m).filter(m=>!found.has(m.i));for(const m of l)setz(m.i,1,'mission');abgleich();lk=+d.lh;refresh();abzNeu();say(l.length===1?'1 Mission abgehakt':l.length+' Missionen abgehakt')}};
 
 function tro(){const T=C.trophaeen,d=T.filter(t=>found.has(t.i)).length;put('tro',`<div class="panel pad"><div class="big">${d} <span style="font-size:20px;letter-spacing:0">von 55</span></div><div class="sub">${['p','g','s','b'].map(g=>`${T.filter(t=>t.g===g&&found.has(t.i)).length} / ${T.filter(t=>t.g===g).length} ${GR[g][0]}`).map((x,i)=>{const e=eig('pokal:'+'pgsb'[i]);return e?`<span class="pk"><img alt="" src="${e.u}">${x}</span>`:x}).join(eig('pokal:p')?' ':', ')}</div><div class="bar"><i style="width:${d/55*100}%"></i></div></div><div class="seg">${[['','Alle'],['o','Offen'],['e','Erreicht']].map(([k,t])=>`<button data-tf="${k}" aria-pressed="${tf===k}">${t}</button>`).join('')}</div>`+TG.map((g,c)=>{const a=T.filter(t=>t.c===c&&(!tf||(tf==='e')===found.has(t.i)));return a.length?`<div class="gh"><h2>${g}</h2></div><div class="panel">${a.map(t=>`<div class="row" id="r-${t.i}" style="align-items:flex-start">${eig(t.i)?`<span class="mdb" style="--c:${GR[t.g][1]}" title="${GR[t.g][0]}"><img alt="" src="${eig(t.i).u}"></span>`:`<span class="md" style="--c:${GR[t.g][1]};flex:none" title="${GR[t.g][0]}">${ico(TROPHY_ICO[t.i.slice(1)-1])}</span>`}<span><b>${esc(t.t)}</b><span style="font-size:15px;display:block">${esc(t.d)}</span>${t.h?`<span class="sub" style="display:block">${esc(t.h)}</span>`:''}${zurAnl(t.i)}<span class="lnk">${t.k?`<a href="#" data-k="${t.k}">Auf der Karte</a>`:''}<a href="${esc(yt(t.t+' trophy guide'))}">Videos suchen</a></span></span>${ckb('trophy',t.i,'Trophäe erreicht')}</div>`).join('')}</div>`:''}).join('')||'')}
 const tick=e=>{const b=e.target.closest('[data-t][data-i]');if(b){e.preventDefault();flip(b.dataset.t,b.dataset.i);return true}};
@@ -797,9 +871,10 @@ $('vfile').onchange=async e=>{const fs=[...e.target.files];e.target.value='';if(
 
 /* ---- 100-%-Vorgaben und Screenshots ---- */
 const saveStand=()=>push('d:stand',{t:'d',i:'stand',d:{v:{...stand}}});
-function ziele(){if($('ziele').contains(document.activeElement))return;$('ziele').innerHTML=C.ziele.map(z=>{const n=stand[z.i]||0;return`<div class="row"><span class="gi" style="flex:none">${ico(ZIEL_ICO[z.i])}</span><span><b>${esc(z.t)}</b><small>${nf(z.z)}${z.v&&z.v!==z.z?' von '+nf(z.v):''} nötig</small><span class="bar" style="display:block"><i style="width:${Math.min(100,n/z.z*100)}%;background:${n>=z.z?'var(--ok)':'var(--acc)'}"></i></span></span><input class="t num" type="number" inputmode="numeric" min="0" id="z-${z.i}" value="${n||''}" placeholder="0" aria-label="${esc(z.t)}, aktueller Stand"></div>`}).join('')}
-$('ziele').onchange=e=>{const i=e.target.id.slice(2),n=Math.max(0,Math.min(1e9,Math.floor(+e.target.value||0)));n?stand[i]=n:delete stand[i];saveStand();const z=C.ziele.find(z=>z.i===i),b=e.target.closest('.row').querySelector('i');b.style.width=Math.min(100,n/z.z*100)+'%';b.style.background=n>=z.z?'var(--ok)':'var(--acc)'};
-$('ziele').addEventListener('focusout',()=>setTimeout(()=>{if(view==='sammeln'&&S.sa==='stand')prog()}));
+function ziele(){if($('ziele').contains(document.activeElement))return;const R=z=>{const n=zStand(z.i),a=hakenZ(z.i);return`<div class="row"><span class="gi" style="flex:none">${ico(ZIEL_ICO[z.i])}</span><span><b>${esc(z.t)}</b><small>${nf(z.z)}${z.v&&z.v!==z.z?' von '+nf(z.v):''} nötig${AUTO.has(z.i)&&n>a?`, ${nf(a)} aus Häkchen`:''}</small><span class="bar" style="display:block"><i style="width:${Math.min(100,n/z.z*100)}%;background:${n>=z.z?'var(--ok)':'var(--acc)'}"></i></span></span><input class="t num" type="number" inputmode="numeric" min="0" id="z-${z.i}" value="${n||''}" placeholder="0" aria-label="${esc(z.t)}, aktueller Stand"></div>`},A=C.ziele.filter(z=>AUTO.has(z.i)),H=C.ziele.filter(z=>!AUTO.has(z.i));
+  $('ziele').innerHTML=`<h3 class="zg">Zählt automatisch mit<small>${A.filter(z=>zStand(z.i)>=z.z).length} von ${A.length}</small></h3><p class="sub zg">Jeder Haken auf der Karte, im Album und bei «Story» zählt hier. Trag nur eine Zahl ein, wenn du im Spiel schon weiter bist. Neue Häkchen kommen dann dazu.</p>${A.map(R).join('')}<h3 class="zg">Von Hand<small>${H.filter(z=>zStand(z.i)>=z.z).length} von ${H.length}</small></h3><p class="sub zg">Diese Zahlen kennt nur das Spiel. Der PS5-Abgleich füllt sie auf einmal aus.</p>${H.map(R).join('')}<p class="sub zg" style="padding:12px 16px;border:0">Die Prozentzahl gewichtet wie das Spiel, die Story zählt 50 %. Quellen: ${ZQ.map(u=>`<a href="${u}">${new URL(u).hostname.replace('www.','')}</a>`).join(', ')}.</p>`}
+$('ziele').onchange=e=>{const i=e.target.id.slice(2),n=Math.max(0,Math.min(1e9,Math.floor(+e.target.value||0)));if(!setWert(i,n)){say(`Deine Häkchen ergeben schon ${nf(hakenZ(i))}`)}const l=abgleich();saveStand();if(l.length)say('Gespeichert'+auchT(l));const w=zStand(i),z=C.ziele.find(z=>z.i===i),b=e.target.closest('.row').querySelector('i');e.target.value=w||'';b.style.width=Math.min(100,w/z.z*100)+'%';b.style.background=w>=z.z?'var(--ok)':'var(--acc)';refresh()};
+
 /* ---- PS5-Abgleich ---- */
 let ai=null,psw=ls.g('psw','vor'),psd=new Set(ls.g('psd',[])),psHtml='';
 const when=t=>new Date(t).toLocaleString('de-CH',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'});
@@ -835,29 +910,31 @@ async function readImgs(fs){if(!fs.length||!ai)return;$('aiBtn').disabled=true;c
     if(bad===fs.length)throw 0;review(all,bad)}
   catch(x){out(`<p class="sub">${x?.code==='rate_limited'?'Gerade sind zu viele Anfragen unterwegs. Versuch es in ein paar Minuten nochmals.':'Das Einlesen hat nicht geklappt. Du kannst die Werte unter Fortschritt von Hand eintragen.'}</p>`)}finally{if($('aiBtn'))$('aiBtn').disabled=false}}
 /* Vorschau: erst nach Bestätigung wird etwas geändert */
-function review(r,bad=0){const A=[],num=(k,t,v,max)=>{v=Math.floor(+v);if(!Number.isFinite(v)||v<0||v>max)return;const o=stand[k]||0;if(v!==o)A.push({k,v,t,o,off:v<o})};
+function review(r,bad=0){const A=[],num=(k,t,v,max)=>{v=Math.floor(+v);if(!Number.isFinite(v)||v<0||v>max)return;const o=zStand(k);if(v!==o)A.push({k,v,t,o,off:v<o})};
   for(const z of C.ziele)if(r?.stand&&z.i in r.stand)num(z.i,z.t,r.stand[z.i],1e9);
   for(const[s,n]of Object.entries(C.sets))if(r?.sets&&s in r.sets)num('s:'+s,'Set '+s,r.sets[s],n);
   for(const[L,a,k,n]of[[C.trophaeen,r?.trophies,'trophy','Trophäe'],[MI(),r?.missions,'mission','Mission']])if(Array.isArray(a))for(const x of L)if(a.includes(x.i)&&!found.has(x.i))A.push({f:k,k:x.i,t:n+': '+x.t});
   if(!A.length)return out(`<p class="sub">Darauf ist nichts Neues zu erkennen.${bad?` ${bad} Bilder liessen sich nicht lesen.`:' Dein Stand ist schon aktuell.'}</p>`);
   out(`<h3>5. Prüfen und übernehmen</h3>${bad?`<p class="sub">${bad} Bilder liessen sich nicht lesen.</p>`:''}${A.map((a,i)=>`<label style="display:flex;gap:10px;align-items:center;min-height:44px"><input type="checkbox"${a.off?'':' checked'} data-n="${i}" style="width:22px;height:22px;flex:none;accent-color:var(--acc)"><span>${esc(a.t)}${a.f?'':`: ${a.o?`<span class="old">${nf(a.o)}</span>`:''}<b>${nf(a.v)}</b>`}${a.off?' <span class="sub">tiefer als bisher</span>':''}</span></label>`).join('')}<div class="acts"><button class="btn p" id="aiOk">Übernehmen</button><button class="btn" id="aiNo">Verwerfen</button></div>`);
-  $('aiNo').onclick=()=>out('');$('aiOk').onclick=()=>{let n=0;$('aiOut').querySelectorAll('input:checked').forEach(c=>{const a=A[c.dataset.n];n++;if(!a.f)stand[a.k]=a.v;else if(!found.has(a.k)){found.add(a.k);push('f:'+a.k,{t:'f',k:a.f,i:a.k,v:1})}});
+  $('aiNo').onclick=()=>out('');$('aiOk').onclick=()=>{let n=0;$('aiOut').querySelectorAll('input:checked').forEach(c=>{const a=A[c.dataset.n];n++;if(a.f&&!found.has(a.k))setz(a.k,1,a.f)});abgleich();const Z=[...$('aiOut').querySelectorAll('input:checked')].map(c=>A[c.dataset.n]).filter(a=>!a.f);for(const a of[...Z.filter(a=>a.k.startsWith('s:')),...Z.filter(a=>!a.k.startsWith('s:'))])setWert(a.k,a.v);abgleich();
     if(!n)return say('Nichts ausgewählt');stand._t=Date.now();saveStand();psd.clear();ls.s('psd',[]);refresh();psHtml='';psv();
     out(`<h3>Dein Stand ist aktuell</h3><p>${n===1?'1 Wert':n+' Werte'} übernommen, ${when(stand._t)}. ${mode==='konto'?'Er ist in deinem Claude-Konto gespeichert.':'Er ist auf diesem Gerät gespeichert.'} Sichere ihn zusätzlich als Datei, dann kannst du ihn jederzeit und auf jedem Gerät wieder einlesen.</p><div class="acts"><button class="btn p" id="psK">Spielstand sichern</button><button class="btn" id="psZ">Fertig</button></div>`);$('psK').onclick=()=>$('bk').click();$('psZ').onclick=psClose}}
 
 /* ---- Sicherung ---- */
-$('bk').onclick=async()=>{const n=`gator-guide-${new Date().toISOString().slice(0,10)}.json`,b=new Blob([JSON.stringify({app:'gator-guide',v:1,found:[...found],own,vids,stand})],{type:'application/json'});await sichern(n,b)};
+$('bk').onclick=async()=>{const n=`gator-guide-${new Date().toISOString().slice(0,10)}.json`,b=new Blob([JSON.stringify({app:'gator-guide',v:1,found:[...found],own,vids,stand:{...stand,...Object.fromEntries([...C.ziele.map(z=>z.i),...Object.keys(C.sets).map(x=>'s:'+x)].map(k=>[k,zStand(k)]).filter(x=>x[1]))}})],{type:'application/json'});await sichern(n,b)};
 async function sichern(n,b){
   try{const d=await window.claude?.use?.('downloads');if(d)await d.save({filename:n,data:b});else if(window.claude?.use)return say('Hier ist kein Download möglich');else if(DEV==='ios'&&navigator.canShare?.({files:[new File([b],n,{type:b.type})]}))await navigator.share({files:[new File([b],n,{type:b.type})]});else{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=n;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5e3)}say('Sicherung erstellt')}catch{say('Sicherung abgebrochen')}}
 $('rs').onclick=()=>$('rf').click();
 $('rf').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const j=JSON.parse(await f.text());if(!['gator-guide','leonida-karte'].includes(j.app))throw 0;
-  const kind=i=>/^t\d+$/.test(i)?'trophy':/^m\d+$/.test(i)?'mission':/^g-/.test(i)?'guide':byId.get(i)?.k;
-  for(const i of j.found||[]){const k=kind(i);if(k&&!found.has(i)){found.add(i);push('f:'+i,{t:'f',k,i,v:1})}}
+  const kind=artVon,ja=j.stand?._a||{};
+  for(const i of j.found||[]){const k=kind(i);if(k&&!found.has(i)){setz(i,1,k);if(ja[i]===1)stand._a[i]=1}}for(const i in ja)if(ja[i]===0&&!found.has(i)&&!(j.found||[]).includes(i))stand._a={...stand._a,[i]:0};abgleich();
   for(const[i,o]of Object.entries(j.own||{}))if(/^\w+$/.test(i)&&isFinite(o?.x)&&isFinite(o?.y)&&!own[i]){const d={n:String(o.n||''),d:String(o.d||''),x:+o.x,y:+o.y};own[i]=d;push('p:'+i,{t:'p',i,d})}
   for(const v of Object.values(j.vids||{})){const l=link(v?.u);if(l)putV(l,v,true)}
-  for(const z of C.ziele){const n=+j.stand?.[z.i];if(n>0)stand[z.i]=Math.max(stand[z.i]||0,Math.floor(n))}
-  for(const[s,m]of Object.entries(C.sets)){const n=+j.stand?.['s:'+s];if(n>0)stand['s:'+s]=Math.max(stand['s:'+s]||0,Math.min(m,Math.floor(n)))}if(+j.stand?._t>(stand._t||0))stand._t=+j.stand._t;
-  const ein=(k,f)=>{const a=Array.isArray(j.stand?.[k])?j.stand[k].filter(f).slice(-200).map(o=>k==='_n'?{i:String(o.i).slice(0,20),t:o.t.slice(0,200),d:o.d?1:0}:{a:+o.a,b:+o.b,f:+o.f||0,m:+o.m||0,t:+o.t||0}):[],b=stand[k]||[],id=o=>o.i||o.a;if(a.length)stand[k]=[...b,...a.filter(o=>!b.some(q=>id(q)===id(o)))]};if(j.stand?._b){const b=jlSauber({...j.stand._b,...stand._b});if(Object.keys(b).length)stand._b=b}ein('_n',o=>typeof o?.t==='string'&&o.i);ein('_s',o=>o?.a>0&&o.b>o.a);saveStand();index();refresh();say('Sicherung eingelesen')}catch{say('Das ist keine gültige Sicherung')}};
+  /* Sets zuerst, weil volle Sets zur Vorgabe «Kartensets» zählen */
+  for(const[s,m]of Object.entries(C.sets)){const n=+j.stand?.['s:'+s];if(n>zStand('s:'+s))setWert('s:'+s,Math.min(m,Math.floor(n)))}
+  for(const z of C.ziele){const n=+j.stand?.[z.i];if(n>zStand(z.i))setWert(z.i,Math.min(1e9,Math.floor(n)))}
+  if(+j.stand?._t>(stand._t||0))stand._t=+j.stand._t;
+  const ein=(k,f)=>{const a=Array.isArray(j.stand?.[k])?j.stand[k].filter(f).slice(-200).map(o=>k==='_n'?{i:String(o.i).slice(0,20),t:o.t.slice(0,200),d:o.d?1:0}:{a:+o.a,b:+o.b,f:+o.f||0,m:+o.m||0,t:+o.t||0}):[],b=stand[k]||[],id=o=>o.i||o.a;if(a.length)stand[k]=[...b,...a.filter(o=>!b.some(q=>id(q)===id(o)))]};if(j.stand?._b){const b=jlSauber({...j.stand._b,...stand._b});if(Object.keys(b).length)stand._b=b}ein('_n',o=>typeof o?.t==='string'&&o.i);ein('_s',o=>o?.a>0&&o.b>o.a);index();abgleich();saveStand();refresh();say('Sicherung eingelesen')}catch{say('Das ist keine gültige Sicherung')}};
 
 /* ---- Installieren ---- */
 const HOME='https://zaddyp.github.io/gator-guide/',UA=navigator.userAgent||'';
@@ -907,8 +984,8 @@ $('on').onclick=async()=>{if(os<2){os++;return ob()}if(os===2){ls.s('ok',1);if(!
 const intro=()=>{os=0;ob();$('onb').hidden=false;$('on').focus()};$('tour').onclick=intro;
 function boot(){inst();bgStart();if(!ls.g('ok',0))intro();else neuMaybe();if(web){if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});navigator.storage?.persist?.().catch(()=>{})}}
 /* ---- Schalter für einzelne Funktionen ---- */
-const FK=[['begl','gamepad-2','Begleiter-Knopf auf der Karte'],['folgt','navigation','Position folgt dem letzten Fund'],['abz','medal','Abzeichen'],['news','sparkles','Neuigkeiten nach einem Update']];
-function fkt(){$('fk').innerHTML=FK.map(([k,i,t])=>`<button class="row" data-fk="${k}" aria-pressed="${an(k)}"><span class="gi" style="flex:none">${ico(i)}</span><span><b>${t}</b></span><i class="sw"></i></button>`).join('');$('bgl').hidden=!an('begl')}
+const FK=[['proz','trophy','Fortschritt in Prozent auf der Karte'],['begl','gamepad-2','Begleiter-Knopf auf der Karte'],['folgt','navigation','Position folgt dem letzten Fund'],['abz','medal','Abzeichen'],['news','sparkles','Neuigkeiten nach einem Update']];
+function fkt(){$('fk').innerHTML=FK.map(([k,i,t])=>`<button class="row" data-fk="${k}" aria-pressed="${an(k)}"><span class="gi" style="flex:none">${ico(i)}</span><span><b>${t}</b></span><i class="sw"></i></button>`).join('');$('bgl').hidden=!an('begl');pzBild()}
 $('fk').onclick=e=>{const k=e.target.closest('[data-fk]')?.dataset.fk;if(!k)return;an(k)?aus.add(k):aus.delete(k);ls.s('aus',[...aus]);fkt();$('fk').querySelector(`[data-fk="${k}"]`).focus({preventScroll:true})};
 
 /* ---- Allgemeines Fenster ---- */
@@ -936,7 +1013,7 @@ async function ftDel(i){try{await idb(s=>s.delete('foto:'+i))}catch{}fotos.delet
 
 /* ---- Sitzung ---- */
 let sz=ls.g('sz',null),wl=null,wach=false;
-const zahl=()=>{const r={f:0,m:0,t:0};for(const i of found){if(/^m\d+$/.test(i))r.m++;else if(/^t\d+$/.test(i))r.t++;else if(!/^g-/.test(i))r.f++}return r};
+const zahl=()=>{const r={f:0,m:0,t:0};for(const i of found){if(/^m\d+$/.test(i))r.m++;else if(/^t\d+$/.test(i))r.t++;else if(!/^g-/.test(i)&&stand._a?.[i]!==1)r.f++}return r};
 const uhr=ms=>{const s=Math.max(0,Math.floor(ms/1000)),h=Math.floor(s/3600),m=Math.floor(s/60)%60;return h?`${h}:${String(m).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`:`${m}:${String(s%60).padStart(2,'0')}`},dauer=ms=>{const m=Math.round(ms/6e4);return m<60?m+' Min.':Math.floor(m/60)+' Std. '+(m%60?m%60+' Min.':'')};
 const mz=(n,a,b)=>`${nf(n)} ${n===1?a:b}`,szT=o=>[mz(o.f,'Fund','Funde'),mz(o.m,'Mission','Missionen'),mz(o.t,'Trophäe','Trophäen')].join(', ');
 const szD=()=>{const z=zahl();return{f:Math.max(0,z.f-sz.f),m:Math.max(0,z.m-sz.m),t:Math.max(0,z.t-sz.t)}};
@@ -979,7 +1056,7 @@ function bgT(e){const b=e.target.closest('[data-b]');if(!b)return;const a=b.data
 $('bgl').onclick=begl;
 
 /* ---- Abzeichen, Sitzungen und Fotos unter «Fortschritt» ---- */
-const anz=(...k)=>{let n=0;for(const i of found){const p=byId.get(i);if(p&&k.includes(p.k))n++}return n},sit=()=>stand._s||[];
+const anz=(...k)=>{let n=0;for(const i of found){const p=byId.get(i);if(p&&k.includes(p.k)&&stand._a?.[i]!==1)n++}return n},sit=()=>stand._s||[];
 const ABZ=[['sparkles','Erster Fund',1,()=>zahl().f],['map-pin','Spürnase',100,()=>zahl().f],['binoculars','Kartograf',500,()=>zahl().f],['bird','Flamingo-Schreck',50,()=>anz('flamingo')],['wallet-cards','Sammelalbum',50,()=>anz('card')],['clock','Uhrwerk',20,()=>anz('watch')],['book-open','Leseratte',20,()=>anz('magazine')],['waves','Tiefseetaucher',33,()=>anz('underwater')],['wind','Adrenalin',25,()=>anz('stunt','bridge','knife','basejump')],['flag','Erste Aufträge',10,()=>zahl().m],['route','Halbzeit',46,()=>zahl().m],['heart','Ende gut',91,()=>zahl().m],['trophy','Trophäenjäger',10,()=>zahl().t],['gem','Platin in Sicht',45,()=>zahl().t],['moon','Nachteule',1,()=>sit().filter(o=>new Date(o.b).getHours()<5).length,'Sitzung nach Mitternacht beenden'],['hourglass','Marathon',1,()=>sit().filter(o=>o.b-o.a>=108e5).length,'Drei Stunden am Stück']];
 const ABT=['Fund','Funde','Funde','Flamingos','Karten','Uhren','Zeitschriften','Unterwasserfunde','Sprünge und Flüge','Missionen','Missionen','Missionen','Trophäen','Trophäen'];
 function abzNeu(still){const alt=new Set(ls.g('abz',[])),jetzt=ABZ.filter(a=>a[3]()>=a[2]).map(a=>a[1]),n=jetzt.filter(t=>!alt.has(t));ls.s('abz',jetzt);if(n.length&&!still&&an('abz'))setTimeout(()=>say('Abzeichen erhalten: '+n.join(', ')),1400)}
@@ -1017,7 +1094,7 @@ $('fbB').onclick=rueck;$('ver2').textContent=VERLAUF[0].v;{const y=new Date().ge
 $('lzB').onclick=async()=>{try{const r=await fetch('LIZENZEN.txt');if(!r.ok)throw 0;dlg('Lizenzen',`<div class="lzt">${esc(await r.text())}</div>`)}catch{say('Die Lizenztexte konnten nicht geladen werden')}};
 $('bildT').textContent=web?' Vorschaubilder einzelner Fundorte sind nicht Teil der App, sie werden beim Anzeigen direkt von der Open GTA 6 Map geladen.':'';
 $('dsT').innerHTML=(web?`<p><b>Alles, was du einträgst, bleibt lokal auf deinem Gerät.</b> Häkchen, eigene Punkte, Zahlen, Merkzettel, Videos, Fotos, Kartendatei und Symbole liegen im Speicher dieses Browsers.</p>`:`<p><b>In dieser Version bei Claude liegen Häkchen, eigene Punkte, Videos, Zahlen und Merkzettel privat in deinem Claude-Konto,</b> damit sie auf all deinen Geräten erscheinen. Fotos, Kartendatei und Symbole bleiben nur auf diesem Gerät. In der Web-Version bleibt alles auf dem Gerät.</p><p>Beim PS5-Abgleich liest Claude die Bilder, die du auswählst.</p>`)+`<ul><li>Die App hat keinen eigenen Server, keine Werbung und keine Auswertung deiner Nutzung. @zaddyp sieht deine Daten nicht.</li><li>Löschst du die Browserdaten oder die App, sind die lokalen Daten weg. Erstell deshalb ab und zu eine Sicherung.</li><li>Eine Rückmeldung verlässt dein Gerät erst, wenn du sie selbst verschickst.</li>${web?'<li>Beim PS5-Abgleich gehen Bilder nur dann an Claude, wenn du sie dort selbst hochlädst.</li><li>Zum Laden der Seite, der Vorschaubilder und der YouTube-Videos verbindet sich dein Browser mit GitHub, mit der Open GTA 6 Map und mit YouTube. Diese Anbieter sehen dabei technische Daten wie deine IP-Adresse.</li>':''}<li>Für Links zu anderen Seiten gelten deren eigene Regeln.</li></ul>`;
-const quellen=()=>{const m=new Map();for(const u of JSON.stringify([C,B.q,U.q,JLQ]).match(/https?:\/\/[^"\\\s]+/g)||[])try{const x=new URL(u),h=x.hostname.replace('www.','');if(!m.has(h))m.set(h,x.origin)}catch{}$('qAlle').innerHTML=`Alle ${m.size} verwendeten Seiten: ${[...m].sort((a,b)=>a[0]<b[0]?-1:1).map(([h,o])=>`<a href="${esc(o)}">${esc(h)}</a>`).join(', ')}.`};
+const quellen=()=>{const m=new Map();for(const u of JSON.stringify([C,B.q,U.q,JLQ,ZQ]).match(/https?:\/\/[^"\\\s]+/g)||[])try{const x=new URL(u),h=x.hostname.replace('www.','');if(!m.has(h))m.set(h,x.origin)}catch{}$('qAlle').innerHTML=`Alle ${m.size} verwendeten Seiten: ${[...m].sort((a,b)=>a[0]<b[0]?-1:1).map(([h,o])=>`<a href="${esc(o)}">${esc(h)}</a>`).join(', ')}.`};
 $('rQuell').ontoggle=e=>{if(e.target.open&&C&&!$('qAlle').textContent)quellen()};
 
 /* ---- Tutorial mit hervorgehobenen Stellen ----
