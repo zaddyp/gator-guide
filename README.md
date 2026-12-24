@@ -1,8 +1,8 @@
 # Gator Guide
 
-Inoffizielle Begleit-App zu GTA VI auf Deutsch: Fundort-Karte in 2D und 3D, Filter, Routen, Sammelalbum, Kartensets, Überfall-Planung, Missionen, Leitfaden pro Kapitel, Nebenmissionen, Trophäen, 100-%-Vorgaben, Anleitungen und eine eigene Videosammlung.
+Inoffizielle Begleit-App zu GTA VI auf Deutsch: Fundort-Karte in 2D und 3D, Filter, Routen, Album mit Kartensets, Überfall-Planung, Missionen, Leitfaden pro Kapitel, Nebenmissionen, Trophäen, 100-%-Vorgaben, Anleitungen und eine eigene Videosammlung.
 
-Die App besteht aus statischen Dateien ohne Build-Schritt und läuft direkt auf GitHub Pages. Häkchen, eigene Punkte und Videos liegen nur im Browser des Geräts. Unter «Mehr» lassen sie sich sichern und wieder einlesen.
+Die App besteht aus statischen Dateien ohne Build-Schritt und läuft direkt auf GitHub Pages. Haken, eigene Punkte und Videos liegen nur im Browser des Geräts. Unter «Mehr» lassen sie sich sichern und wieder einlesen.
 
 ## Installieren
 
@@ -10,19 +10,27 @@ Seite https://zaddyp.github.io/gator-guide/ im Browser öffnen und der Anleitung
 
 ## Begleiter
 
-Neben dem Spiel zeigt die App die nächste Mission, offene Funde rund um eine selbst gesetzte Position und Vorschläge nach verfügbarer Zeit. Dazu kommen Sitzungen, Merkzettel, eigene Fotos (nur auf dem Gerät) und Abzeichen. Versionsverlauf, Neuigkeiten, Tutorial und Anleitung stehen in `neues.js`. Bei jeder neuen Version dort `VERLAUF` ergänzen und in `index.html` und `sw.js` die Nummer erhöhen.
+Neben dem Spiel zeigt die App die nächste Mission, offene Funde rund um eine selbst gesetzte Position und Vorschläge nach verfügbarer Zeit. Dazu kommen Sitzungen, Merkzettel, eigene Fotos (nur auf dem Gerät) und Abzeichen. Versionsverlauf, Neuigkeiten, Tutorial und Handbuch stehen in `neues.js`. Bei jeder neuen Version dort `VERLAUF` ergänzen und in `index.html` und `sw.js` die Nummer erhöhen.
 
 ## Fortschritt
 
 Jede Angabe wird nur einmal gespeichert. `zuV()` in `app.js` legt fest, zu welchen der 35 Vorgaben ein Haken zählt, `folgen()` leitet weitere Haken ab (`stand._a`), `stand._o` merkt sich die Zahl der Haken bei einer Eingabe von Hand.
 
-## Eigene Kartendatei
+## Private Dateien
 
-Unter «Mehr» lässt sich eine eigene Kartendatei laden. Sie bleibt auf dem Gerät und gehört nicht in dieses Verzeichnis. Format: ZIP ohne Kompression mit `karte.json` (`{"app":"gator-guide","art":"karte","v":1,"name":"…","min":3,"max":6,"meer":"#2f90b0"}`) und Kacheln `z/x/y.jpg`. Eine Kachel deckt 256/2^z Karteneinheiten ab, eine Einheit sind 32 Meter. Freiwillig dazu `bauten.json` für die 3D-Ansicht: `{"v":2,"haus":[[Höhe, Stil, Farbe, [x,y,…], [Loch …]], …],"bahn":[[[x,y,…]], …],"pfeiler":[[x,y,…], …],"baum":[[Palmen x,y,…],[Laubbäume x,y,…]]}`, alles in Karteneinheiten. Stil ist `g` (Glas), `s` (Stein), `w` (Weiss), `d` (Art déco) oder leer. Für Berge in 3D freiwillig `hoehen.json` (`{"x":160,"y":200,"b":980,"h":1190,"q":2,"f":50}`) und `hoehen.bin`: b mal h Werte (Uint16, kleinstes Byte zuerst) ab Punkt x, y mit q Werten je Karteneinheit. Meter über Meer ist Wert durch f. Dieses Verzeichnis enthält keine Höhendaten.
+Die App und dieses Verzeichnis enthalten keine Bildschirmfotos, keine Originalsymbole und keine Originalkarte, und die App lädt solche auch nicht von anderen Seiten. Unter «Mehr», «Private Dateien» lassen sich eigene Dateien einlesen. Die App erkennt die Art selbst. Alle bleiben auf dem Gerät und gehören nicht in dieses Verzeichnis.
 
-## Eigene Symbole
+### Detailkarte
 
-Unter «Mehr» lassen sich eigene Bilder als ZIP laden. Sie bleiben auf dem Gerät und gehören nicht in dieses Verzeichnis. Format: `symbole.json` (`{"app":"gator-guide","art":"symbole","v":1,"name":"…","bilder":{"herz:4":"bilder/herz_4.png"}}`). Plätze stehen in `symbole.js` unter `SLOT`, Bilder für das Sammelalbum heissen `alb:<Punkt-Id>`.
+Format: ZIP ohne Kompression mit `karte.json` (`{"app":"gator-guide","art":"karte","v":1,"name":"…","min":3,"max":6,"meer":"#2f90b0"}`) und Kacheln `z/x/y.jpg`. Eine Kachel deckt 256/2^z Karteneinheiten ab, eine Einheit sind 32 Meter. Freiwillig dazu `bauten.json` für die 3D-Ansicht: `{"v":2,"haus":[[Höhe, Stil, Farbe, [x,y,…], [Loch …]], …],"bahn":[[[x,y,…]], …],"pfeiler":[[x,y,…], …],"baum":[[Palmen x,y,…],[Laubbäume x,y,…]]}`, alles in Karteneinheiten. Stil ist `g` (Glas), `s` (Stein), `w` (Weiss), `d` (Art déco) oder leer. Für Berge in 3D freiwillig `hoehen.json` (`{"x":160,"y":200,"b":980,"h":1190,"q":2,"f":50}`) und `hoehen.bin`: b mal h Werte (Uint16, kleinstes Byte zuerst) ab Punkt x, y mit q Werten je Karteneinheit. Meter über Meer ist Wert durch f. Dieses Verzeichnis enthält keine Höhendaten.
+
+### Bilder
+
+Format: ZIP ohne Kompression mit `bilder.json` (`{"app":"gator-guide","art":"bilder","v":1,"name":"…"}`) und Bildern `b/<Dateiname>`. Der Dateiname steht im Feld `b` von `fundorte.json` und `orte.json`.
+
+### Symbole
+
+Format: `symbole.json` (`{"app":"gator-guide","art":"symbole","v":1,"name":"…","bilder":{"herz:4":"bilder/herz_4.png"}}`). Plätze stehen in `symbole.js` unter `SLOT`, einzelne Bilder zu Punkten heissen `alb:<Punkt-Id>`. Eine Bilderdatei hat Vorrang.
 
 ## Daten
 
@@ -37,11 +45,11 @@ Unter «Mehr» lassen sich eigene Bilder als ZIP laden. Sie bleiben auf dem Ger�
 - Überfall-Planung (`plan.json`): Zugang, Wachen, Alarm und Zeiten in eigenen Worten aus Community-Anleitungen, unter anderem GameRant, GTA6Heists, Alcasthq, GamerPillar und RareThief. Links stehen bei jedem Ort. Offizielle Zeiten gibt es nicht.
 - Symbole: [Lucide](https://lucide.dev/license), ISC-Lizenz.
 - Weitere Quellen stehen in der App unter «Mehr».
-- Spielbilder werden von der Quellseite geladen und liegen nicht in diesem Verzeichnis.
+- Bilder aus dem Spiel sind nicht enthalten. Die App verlinkt bei jedem Fundort auf die Quelle.
 
 ## Rückmeldungen
 
-In der App unter «Mehr», «Rückmeldung», oder als [Issue](https://github.com/zaddyp/gator-guide/issues).
+In der App unter «Mehr», «Rückmeldung senden», oder als [Issue](https://github.com/zaddyp/gator-guide/issues).
 
 ## Copyright
 
