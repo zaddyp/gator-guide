@@ -182,6 +182,6 @@ iframe.v{width:100%;height:560px;border:0;border-radius:14px;background:var(--fi
 /* Passt eine zwischengespeicherte Datei nicht zur Seite, alles frisch laden */
 addEventListener('error',e=>{if(window.geladen||!e.message)return;const l=document.getElementById('load');if(!l||document.getElementById('neu'))return;l.innerHTML='<b>Die App wurde aktualisiert</b><p class="sub">Einmal neu laden, dann passt alles wieder zusammen. Deine Häkchen bleiben erhalten.</p><button class="btn p" id="neu">Neu laden</button>';document.getElementById('neu').onclick=async()=>{await Promise.allSettled(['./','index.html','symbole.js','neues.js','app.js','earcut.js','drei.js','inhalt.json','orte.json','detail.json','karte.json','fundorte.json'].map(f=>fetch(f,{cache:'reload'})));location.reload()}});
 </script>
-<script src="symbole.js?v=19"></script><script src="neues.js?v=19"></script><script src="earcut.js?v=19"></script><script src="drei.js?v=19"></script><script src="wege.js?v=19"></script><script src="app.js?v=19"></script>
+<script src="symbole.js?v=20"></script><script src="neues.js?v=20"></script><script src="earcut.js?v=20"></script><script src="drei.js?v=20"></script><script src="wege.js?v=20"></script><script src="app.js?v=20"></script>
 </body>
 </html>
