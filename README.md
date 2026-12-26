@@ -16,6 +16,8 @@ Neben dem Spiel zeigt die App die nächste Mission, offene Funde rund um eine se
 
 Jede Angabe wird nur einmal gespeichert. `zuV()` in `app.js` legt fest, zu welchen der 35 Vorgaben ein Haken zählt, `folgen()` leitet weitere Haken ab (`stand._a`), `stand._o` merkt sich die Zahl der Haken bei einer Eingabe von Hand.
 
+`lexikon.json` enthält alles, was die Fortschrittsanzeige des Spiels einzeln zählt (Fahrzeuge, Waffen, Tiere, Herausforderungen), nach denselben Reitern. Jeder Eintrag hat eine feste Id (`bv-` Modell, `so-` Standout, `sw-` Standardwaffe, `uv-` Variante, `ti-` Tier, `hf-` Herausforderung) und die Ids seiner Fundorte. `PK` in `app.js` beschreibt die zwölf Karten.
+
 ## Private Dateien
 
 Die App und dieses Verzeichnis enthalten keine Bildschirmfotos, keine Originalsymbole und keine Originalkarte, und die App lädt solche auch nicht von anderen Seiten. Unter «Mehr», «Private Dateien» lassen sich eigene Dateien einlesen. Die App erkennt die Art selbst. Alle bleiben auf dem Gerät und gehören nicht in dieses Verzeichnis.
