@@ -28,7 +28,7 @@ Format: ZIP ohne Kompression mit `karte.json` (`{"app":"gator-guide","art":"kart
 
 ### Bilder
 
-Format: ZIP ohne Kompression mit `bilder.json` (`{"app":"gator-guide","art":"bilder","v":1,"name":"…"}`) und Bildern `b/<Dateiname>`. Der Dateiname steht im Feld `b` von `fundorte.json` und `orte.json`.
+Format: ZIP ohne Kompression mit `bilder.json` (`{"app":"gator-guide","art":"bilder","v":1,"name":"…"}`) und Bildern `b/<Dateiname>`. Der Dateiname steht im Feld `b` von `fundorte.json` und `orte.json`. Freiwillig: `l/<Id>.webp` zu Einträgen aus `lexikon.json`, `karten` mit `c/<Datei>.webp` für Sammelkarten, `figuren` mit `p/<Datei>.webp` für Kontaktfotos und `symbole` mit eigenen Symbolen.
 
 ### Symbole
 
