@@ -173,8 +173,9 @@ function useBild(k){if(bi)for(const u of bi.u.values())URL.revokeObjectURL(u);bi
 const biKn=()=>Object.values(bi.ka).reduce((n,k)=>n+k.l.length,0);
 const biInfo=()=>{$('biT').textContent=bi?`«${bi.name}» ist geladen: ${nf(bi.n)} Bilder von Fundorten${bi.l?`, ${nf(bi.l)} von Fahrzeugen${bi.fg.length?', Waffen und Tieren':' und Waffen'}`:''}${biKn()?`, ${nf(biKn())} Sammelkarten`:''}${bi.fg.length?`, ${bi.fg.length} Kontaktfotos`:''}, ${nf(Math.round(bi.f.size/1e6))} MB.`:'Bilder: nicht geladen. Zeigt Bilder aus dem Spiel bei Fundorten, Beute, Album und Anleitungen.';$('biX').hidden=!bi};
 /* Symbole aus der gemeinsamen Datei übernehmen. Die alten Albumbilder braucht es dann nicht mehr */
-async function biSy(k){const b={};let n=0;for(const[s,e]of SY)if(!s.startsWith('alb:'))b[s]=e.b;for(const[s,d]of Object.entries(k.sy||{}))if(syOk(s)&&k.ix.has(d)&&art(d)){const x=await part1(k,d);b[s]=x.slice(0,x.size,art(d));n++}if(!n)return 0;syOn=true;ls.s('syOn',true);sySetz({name:k.name,b});await sySich();return n}
-const loadBild=async()=>{try{const f=await idb(s=>s.get('bilder'));if(f)useBild(await readBild(f))}catch{}};
+async function biSy(k){const b={};let n=0;for(const[s,e]of SY)if(!s.startsWith('alb:'))b[s]=e.b;const L=Object.entries(k.sy||{}).filter(([s,d])=>syOk(s)&&k.ix.has(d)&&art(d)).map(([s,d])=>[s,k.ix.get(d)[0]+30+d.length+k.z,k.ix.get(d)[1],art(d)]);if(!L.length)return 0;
+  const v=Math.min(...L.map(x=>x[1])),u=await k.f.slice(v,Math.max(...L.map(x=>x[1]+x[2]))).arrayBuffer();for(const[s,o,g,t]of L){b[s]=new Blob([new Uint8Array(u,o-v,g)],{type:t});n++}syOn=true;ls.s('syOn',true);sySetz({name:k.name,b});await sySich();return n}
+const loadBild=async()=>{try{const f=await holen('bilder');if(f)useBild(await readBild(f))}catch{}};
 
 /* ---- Eigene Kartendatei ----
    ZIP ohne Kompression: karte.json {app:'gator-guide',art:'karte',v:1,name,min,max,meer} und Kacheln z/x/y.jpg, dazu freiwillig bauten.json und hoehen.json mit hoehen.bin.
@@ -225,23 +226,44 @@ function landTex(ob,un_){const z=cam.z,d=Math.min(dpr,2),kv=Math.max(cam.t,.7),c
   Object.assign(lt,{x:cam.x,y:cam.y,r:cam.r,z,kv,pk,u:-B/2,v:v0-h*.06,b:B,h:V,n:loaded,t:performance.now()});
   const g=lt.c.getContext('2d'),e=(u,v)=>[u*c+v*s+cam.x,v*c-u*s+cam.y],E=[e(lt.u,lt.v),e(lt.u+B,lt.v),e(lt.u,lt.v+V),e(lt.u+B,lt.v+V)],X=E.map(v=>v[0]),Y=E.map(v=>v[1]);g.setTransform(1,0,0,1,0,0);g.fillStyle=pk.meer||col.sea;g.fillRect(0,0,w,k);
   g.setTransform(q*c,q*s*kv,-q*s,q*c*kv,(-(cam.x*c-cam.y*s)-lt.u)*q,(-(cam.x*s+cam.y*c)-lt.v)*q*kv);ground(Math.min(...X),Math.min(...Y),Math.max(...X),Math.max(...Y),g,q);return{...lt,neu:true}}
-const idb=fn=>new Promise((ok,no)=>{const q=indexedDB.open('gator-guide',1);q.onupgradeneeded=()=>q.result.createObjectStore('datei');q.onerror=()=>no(q.error);q.onsuccess=()=>{const t=q.result.transaction('datei','readwrite'),r=fn(t.objectStore('datei'));t.oncomplete=()=>{q.result.close();ok(r?.result)};t.onerror=t.onabort=()=>{q.result.close();no(t.error)}}});
+const idb=(fn,nurLesen)=>new Promise((ok,no)=>{const q=indexedDB.open('gator-guide',1);q.onupgradeneeded=()=>q.result.createObjectStore('datei');q.onerror=()=>no(q.error);q.onsuccess=()=>{const t=q.result.transaction('datei',nurLesen?'readonly':'readwrite'),r=fn(t.objectStore('datei'));t.oncomplete=()=>{q.result.close();ok(r?.result)};t.onerror=t.onabort=()=>{q.result.close();no(t.error)}}});
 const usePack=k=>{pk=k;tiles.forEach(b=>b.close());tiles.clear();pkInfo();chips();draw()};
 function pkInfo(t){$('pkT').textContent=t||(pk?`«${pk.name}» ist geladen, ${nf(Math.round(pk.f.size/1e6))} MB.`:'Nicht geladen. Ersetzt die eingebaute Karte durch eine genauere, auf Wunsch mit Bergen in 3D.');$('pkX').hidden=!pk;$('pkHz').hidden=$('pkHa').hidden=!pk?.berg;$('pkHa').textContent=`Berge in 3D: ${bergAn?'an':'aus'}`;$('pkHa').setAttribute('aria-pressed',bergAn)}
 $('pkHa').onclick=()=>{bergAn=!bergAn;ls.s('bergAn',bergAn);pkInfo();draw()};
 /* Springt in 3D zum höchsten Punkt der Datei */
 $('pkHz').onclick=()=>{const f=pk?.berg;if(!f)return;bergAn=pkOn=true;ls.s('bergAn',true);ls.s('pkOn',true);pkInfo();chips();close();show('karte');if(cam.t===1)$('d3').onclick();const i=f.d.reduce((m,v,i)=>v>f.d[m]?i:m,0);Object.assign(cam,{x:f.x+(i%f.b+.5)/f.q,y:f.y+(Math.floor(i/f.b)+.5)/f.q,z:7,t:.4});draw()};
-const halten=async(k,f)=>{try{await idb(s=>s.put(f,k));navigator.storage?.persist?.().catch(()=>{});return''}catch{return' Speichern ging nicht, sie gilt nur bis zum Schliessen der App.'}};
+/* ---- Grosse Dateien speichern ----
+   Eine Datei liegt in Stücken zu 4 MB im Speicher des Browsers: {k}:{Kennung}:{Nummer}, dazu unter {k} die Angaben {id,n,size}.
+   {k}:neu hält fest, wie weit ein Speichern ist. Wird es unterbrochen, macht dieselbe Datei beim nächsten Einlesen dort weiter.
+   Früher lag die ganze Datei als ein Stück unter {k}, das bleibt lesbar */
+const STUECK=4<<20,teilK=(k,id,i)=>`${k}:${id}:${String(i).padStart(4,'0')}`,bereich=(a,b)=>IDBKeyRange.bound(a,b,false,true),lauf={};
+/* Verhält sich beim Lesen wie eine Datei */
+const ausTeilen=(T,size)=>({size,slice(a=0,b=size,type=''){b=Math.min(b,size);const l=[];while(a<b){const i=Math.floor(a/STUECK),v=a-i*STUECK,n=Math.min(STUECK-v,b-a);l.push(T[i].slice(v,v+n));a+=n}return new Blob(l,{type})}});
+/* Kennung aus Grösse und Dateiverzeichnis am Ende, unabhängig vom Dateinamen */
+async function kennung(f){const u=new Uint8Array(await f.slice(Math.max(0,f.size-(1<<20))).arrayBuffer());let h=2166136261;for(let i=0;i<u.length;i++)h=Math.imul(h^u[i],16777619);return f.size.toString(36)+'-'+(h>>>0).toString(36)}
+async function holen(k){const h=await idb(s=>s.get(k),true);if(!h?.n)return h;const T=await idb(s=>s.getAll(bereich(`${k}:${h.id}:`,`${k}:${h.id};`)),true);if(T.length!==h.n)throw 0;return ausTeilen(T,h.size)}
+const leeren=k=>{lauf[k]=0;return idb(s=>{s.delete(bereich(k+':',k+';'));return s.delete(k)})};
+/* Speichert Stück für Stück. Gibt '' zurück oder den Grund, weshalb es nicht ging */
+async function halten(k,f,zeig){const l=lauf[k]=(lauf[k]||0)+Math.random();try{const id=await kennung(f),N=Math.ceil(f.size/STUECK),alt=await idb(s=>s.get(k),true);
+    if(alt?.id!==id){const v=await idb(s=>s.get(k+':neu'),true);let i=v?.id===id?v.i:0;if(v&&v.id!==id)await idb(s=>s.delete(bereich(`${k}:${v.id}:`,`${k}:${v.id};`)));
+      for(zeig(i/N);i<N;zeig(i/N)){const b=new Blob([await f.slice(i*STUECK,(i+1)*STUECK).arrayBuffer()]);if(lauf[k]!==l)return'';await idb(s=>{s.put(b,teilK(k,id,i));return s.put({id,i:i+1,n:N},k+':neu')});i++}
+      if(lauf[k]!==l)return'';await idb(s=>{if(alt?.id)s.delete(bereich(`${k}:${alt.id}:`,`${k}:${alt.id};`));s.delete(k+':neu');return s.put({id,n:N,size:f.size},k)})}
+    navigator.storage?.persist?.().catch(()=>{});return''}catch(e){return e?.name==='QuotaExceededError'?' Der Speicher reicht nicht, darum gilt sie nur bis zum Schliessen der App. Schaffe Platz und lies sie nochmals ein.':' Speichern ging nicht, sie gilt nur bis zum Schliessen der App.'}}
+/* Zeigt den Stand beim Speichern. Der Bildschirm bleibt so lange an, sofern das Gerät es erlaubt */
+async function ablegen(k,f,was){const z=a=>{const p=Math.floor(a*100);$('pvS').hidden=false;$('pvSt').innerHTML=`<b>${was} noch gespeichert: ${p} %</b> Du siehst schon alles. Lass die App offen, bis es fertig ist.`;$('pvSb').style.width=p+'%';$('pvB').textContent=`Wird gespeichert, ${p} %`};
+  let w=null;try{w=await navigator.wakeLock?.request('screen')}catch{}const x=await halten(k,f,z);$('pvS').hidden=true;w?.release?.().catch(()=>{});return x}
+/* Hinweis nach einem abgebrochenen Speichern */
+async function offenSp(){for(const[k,t]of[['bilder','Bilderdatei'],['karte','Kartendatei']])try{const v=await idb(s=>s.get(k+':neu'),true);if(v){$('pvS').hidden=false;$('pvSt').innerHTML=`<b>Die ${t} ist erst zu ${Math.floor(v.i/v.n*100)} % gespeichert.</b> Lies dieselbe Datei nochmals ein, dann geht es dort weiter.`;$('pvSb').style.width=v.i/v.n*100+'%';return}}catch{}}
 /* Erkennt selbst, ob eine Datei Karte, Bilder oder Symbole enthält */
-$('pvB').onclick=()=>$('pvF').click();
-$('pvF').onchange=async e=>{const L=[...e.target.files],rest=[],ok=[];e.target.value='';if(!L.length)return;const B_=$('pvB');B_.disabled=true;B_.textContent='Wird eingelesen …';let karte=false,fehl='';
+$('pvB').onclick=()=>{$('pvB').textContent='Datei wird bereitgestellt …';$('pvF').click()};$('pvF').addEventListener('cancel',()=>$('pvB').textContent='Datei einlesen');
+$('pvF').onchange=async e=>{const L=[...e.target.files],rest=[],ok=[];e.target.value='';const B_=$('pvB');if(!L.length)return B_.textContent='Datei einlesen';B_.disabled=true;B_.textContent='Wird eingelesen …';let karte=false,fehl='';
   for(const f of L){let ix=null;if(/\.zip$/i.test(f.name)||/zip/.test(f.type))try{ix=await zipIx(f)}catch{fehl='Die ZIP-Datei liess sich nicht lesen';continue}
     const hat=n=>ix?.has(n);if(!hat('karte.json')&&!hat('bilder.json')){if(ix?.alle.some(n=>/(^|\/)(karte|bilder)\.json$/.test(n)))fehl='Diese Datei wurde entpackt und neu gepackt. Nimm die ursprüngliche ZIP-Datei.';else rest.push(f);continue}
-    try{if(hat('karte.json')){const k=await readPack(f);pkOn=true;ls.s('pkOn',true);const x=await halten('karte',f);usePack(k);karte=true;ok.push('Detailkarte ist aktiv.'+x)}else{const k=await readBild(f),x=await halten('bilder',f);useBild(k);const n=await biSy(k);ok.push(`${nf(k.n+k.l)} Bilder${n?` und ${n} Symbole`:''} sind geladen.`+x)}}catch{fehl='Diese Datei ist beschädigt oder unvollständig'}}
+    try{if(hat('karte.json')){const k=await readPack(f);pkOn=true;ls.s('pkOn',true);usePack(k);const x=await ablegen('karte',f,'Die Karte wird');if(!x&&pk===k)k.f=await holen('karte')||f;karte=true;ok.push('Detailkarte ist aktiv.'+x)}else{const k=await readBild(f);useBild(k);const n=await biSy(k),x=await ablegen('bilder',f,'Die Bilder werden');if(!x&&bi===k)k.f=await holen('bilder')||f;ok.push(`${nf(k.n+k.l)} Bilder${n?` und ${n} Symbole`:''} sind geladen.`+x)}}catch{fehl='Diese Datei ist beschädigt oder unvollständig'}}
   if(rest.length)await syEin(rest);B_.disabled=false;B_.textContent='Datei einlesen';if(fehl)say(fehl);else if(ok.length&&!rest.length)say(ok.join(' '));if(karte&&L.length===1&&!fehl)show('karte')};
-$('biX').onclick=async()=>{try{await idb(s=>s.delete('bilder'))}catch{}useBild(null);say('Bilder entfernt')};
-$('pkX').onclick=async()=>{try{await idb(s=>s.delete('karte'))}catch{}usePack(null);say('Kartendatei entfernt')};
-const loadPack=async()=>{try{const f=await idb(s=>s.get('karte'));if(f)usePack(await readPack(f))}catch{}};
+$('biX').onclick=async()=>{try{await leeren('bilder')}catch{}useBild(null);say('Bilder entfernt')};
+$('pkX').onclick=async()=>{try{await leeren('karte')}catch{}usePack(null);say('Kartendatei entfernt')};
+const loadPack=async()=>{try{const f=await holen('karte');if(f)usePack(await readPack(f))}catch{}};
 
 /* ---- Karte ---- */
 /* Missionen am selben Ort werden als Ring um den Startpunkt gezeichnet (p.f in Bildpunkten) */
@@ -649,7 +671,7 @@ const VER=document.querySelector('script[src^="app.js"]')?.getAttribute('src').s
 const part={};async function get(f,size){const r=await fetch(f+VER);if(!r.ok)throw 0;const rd=r.body?.getReader();if(!rd)return r.json();const c=[];let n=0;for(;;){const{done,value}=await rd.read();if(done)break;c.push(value);n+=value.length;part[f]=n;const s=Object.values(part).reduce((a,b)=>a+b,0);$('lb').style.width=Math.min(100,s/2520e3*100)+'%'}return JSON.parse(await new Blob(c).text())}
 async function load(){try{
   const[m,f]=await Promise.all([get('karte.json'),get('fundorte.json'),fetch('inhalt.json'+VER).then(r=>r.json()).then(c=>C=c)]);const L={};add(L,m);
-  window.geladen=true;try{sessionStorage.removeItem('neu')}catch{}layers=L;P=f.filter(p=>K[p.k]);P.push(...starts());index();$('load').hidden=true;refresh();connect();boot();loadPack();loadSy();loadBild();
+  window.geladen=true;try{sessionStorage.removeItem('neu')}catch{}layers=L;P=f.filter(p=>K[p.k]);P.push(...starts());index();$('load').hidden=true;refresh();connect();boot();loadPack();loadSy();loadBild();offenSp();
   Promise.allSettled([fetch('orte.json'+VER).then(r=>r.json()).then(o=>{P=P.concat(o.filter(p=>K[p.k]));index();refresh()}),fetch('beute.json'+VER).then(r=>r.json()).then(setB),fetch('lexikon.json'+VER).then(r=>r.json()).then(setLx)]).then(l=>{refresh();if(l[0].status==='rejected')say('Orte und Dienste konnten nicht geladen werden');/* Nur mit vollständigen Daten ableiten, sonst gingen Haken verloren */if(l.every(x=>x.status==='fulfilled')){bereit=true;if(abgleich().length)refresh()}});
   fetch('plan.json'+VER).then(r=>r.json()).then(setU).catch(()=>{});
   fetch('detail.json'+VER).then(r=>r.json()).then(d=>{add(L,d);draw()}).catch(()=>{});
@@ -835,7 +857,8 @@ async function syLes(fs,fest){const neu={};let name='',bad=0;const nimm=async(s,
 function sySetz(o){for(const e of SY.values())URL.revokeObjectURL(e.u);SY.clear();syN=o?.name||'';for(const[s,b]of Object.entries(o?.b||{}))if(syOk(s)){const u=URL.createObjectURL(b);if(s.startsWith('alb:')){SY.set(s,{u,b});continue}const m=new Image();m.onload=()=>{clearTimeout(sySetz.t);sySetz.t=setTimeout(draw,60)};m.src=u;SY.set(s,{u,m,b})}syNeu()}
 function syNeu(){$('syT').textContent=SY.size?`${syZahl(SY.size-syAlb(),syAlb())} ${SY.size===1?'ist':'sind'} geladen.`:'Symbole: nicht geladen. Ersetzt die gezeichneten Symbole bei Trophäen, Fahndung, Profil, Handy und auf der Karte.';$('syX').hidden=$('syA').hidden=$('syS').hidden=!SY.size;$('syA').textContent=`Eigene Symbole: ${syOn?'an':'aus'}`;$('syA').setAttribute('aria-pressed',syOn);
   if(!C.trophaeen.length)return;chips();refresh();tro();anl();neb()}
-const sySich=async()=>{const b={};for(const[s,e]of SY)b[s]=e.b;try{if(SY.size)await idb(s=>s.put({name:syN,b},'symbole'));else await idb(s=>s.delete('symbole'));navigator.storage?.persist?.().catch(()=>{});return true}catch{return false}};
+/* Alle Symbole liegen als ein Stück im Speicher, d mit Anfang, Ende und Art je Schlüssel. Früher war jedes einzeln unter b */
+const sySich=async()=>{const d={},l=[];let o=0;for(const[s,e]of SY){d[s]=[o,o+=e.b.size,e.b.type];l.push(e.b)}try{if(SY.size){const a=new Blob([await new Blob(l).arrayBuffer()]);await idb(s=>s.put({name:syN,a,d},'symbole'))}else await idb(s=>s.delete('symbole'));navigator.storage?.persist?.().catch(()=>{});return true}catch{return false}};
 async function syEin(fs,fest){fs=[...fs];if(!fs.length)return;$('syT').textContent='Bilder werden geprüft …';let r;try{r=await syLes(fs,fest)}catch(e){syNeu();return say(e.message==='karte'?'Das ist eine Kartendatei. Lies sie unter «Mehr», «Private Dateien» ein.':'Die Datei liess sich nicht lesen')}
   const n=Object.keys(r.neu).length;if(!n){syNeu();return say(r.bad?'Kein Bild passt zu einem Symbol. Tippe auf «Symbole ansehen» und wähle es dort.':'Keine Bilder gefunden')}
   const b={};for(const[s,e]of SY)b[s]=e.b;Object.assign(b,r.neu);syOn=true;ls.s('syOn',true);sySetz({name:r.name||syN,b});const ok=await sySich();if(syDlg.auf)syDlg();const al=Object.keys(r.neu).filter(s=>s.startsWith('alb:')).length;say(`${syZahl(n-al,al)} übernommen${r.bad?`, ${r.bad} nicht erkannt`:''}${ok?'':'. Speichern ging nicht, sie gelten bis zum Schliessen'}`)}
@@ -849,7 +872,7 @@ const crcT=[...Array(256)].map((_,n)=>{for(let k=0;k<8;k++)n=n&1?0xedb88320^n>>>
 async function zipS(L){const T=new TextEncoder(),A=[],Z=[];let o=0;for(const[n,b]of L){const N=T.encode(n),u=new Uint8Array(await b.arrayBuffer()),c=crc(u),k=(z,a)=>{const d=new DataView(new ArrayBuffer(z?46:30));let p=0;const w=(v,s)=>{s===2?d.setUint16(p,v,true):d.setUint32(p,v,true);p+=s};w(z?0x02014b50:0x04034b50,4);if(z)w(20,2);w(20,2);w(0x800,2);w(0,2);w(0,2);w(0x21,2);w(c,4);w(u.length,4);w(u.length,4);w(N.length,2);w(0,2);if(z){w(0,2);w(0,2);w(0,2);w(0,4);w(a,4)}return d.buffer};A.push(k(0),N,u);Z.push(k(1,o),N);o+=30+N.length+u.length}
   const zl=Z.reduce((s,z)=>s+z.byteLength,0),e=new DataView(new ArrayBuffer(22));e.setUint32(0,0x06054b50,true);e.setUint16(8,L.length,true);e.setUint16(10,L.length,true);e.setUint32(12,zl,true);e.setUint32(16,o,true);return new Blob([...A,...Z,e.buffer],{type:'application/zip'})}
 $('syS').onclick=async()=>{const bilder={},L=[];for(const[s,{b}]of SY){const n='bilder/'+syDatei(s)+'.'+(Object.keys(ART).find(k=>ART[k]===b.type)||'png');bilder[s]=n;L.push([n,b])}L.unshift(['symbole.json',new Blob([JSON.stringify({app:'gator-guide',art:'symbole',v:1,name:syN||'Eigene Symbole',bilder})])]);await sichern('gator-guide-symbole.zip',await zipS(L))};
-const loadSy=async()=>{syOn=ls.g('syOn',true);try{const o=await idb(s=>s.get('symbole'));if(o)sySetz(o)}catch{}};
+const loadSy=async()=>{syOn=ls.g('syOn',true);try{const o=await idb(s=>s.get('symbole'),true);if(o?.a)o.b=Object.fromEntries(Object.entries(o.d).map(([s,[a,b,t]])=>[s,o.a.slice(a,b,t)]));if(o)sySetz(o)}catch{}};
 
 /* ---- Videos ---- */
 function link(s){let u;try{u=new URL(String(s).trim())}catch{return}if(u.protocol!=='https:'&&u.protocol!=='http:')return;const h=u.hostname.replace(/^(www|m)\./,'');let m;
