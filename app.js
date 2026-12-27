@@ -329,14 +329,22 @@ function paint(){raf=0;if(!W)return;clampCam();const z=cam.z;
   if(big){pins();nums()}if(ich){const[x,y]=pos(ich);cx.beginPath();cx.arc(x,y,19,0,7);cx.fillStyle='rgba(30,120,255,.22)';cx.fill();cx.beginPath();cx.arc(x,y,8.5,0,7);cx.fillStyle='#1e78ff';cx.fill();cx.lineWidth=3;cx.strokeStyle='#fff';cx.stroke()}if(sel)drawP(byId.get(sel.i)||sel,15,true)}
 const turn=(d,x=W/2,y=H/2)=>halte(x,y,()=>cam.r+=d),zoomAt=(f,x=W/2,y=H/2)=>halte(x,y,()=>{cam.z*=f;clampCam()});
 const ro=new ResizeObserver(()=>{const w=cv.clientWidth,h=cv.clientHeight;if(!w||!h)return;const first=!W;W=w;H=h;dpr=Math.min(3,devicePixelRatio||1);cv.width=W*dpr;cv.height=H*dpr;if(first)fit();draw()});ro.observe(cv);
-const pt=new Map();let moved=0,start=null,lang=0;
+const pt=new Map();let moved=0,start=null,vorTipp=null;
 const xy=e=>{const r=cv.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
-cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);pt.set(e.pointerId,xy(e));if(pt.size===1){moved=0;clearTimeout(lang);const q=xy(e);lang=setTimeout(()=>{if(pt.size===1&&moved<=6&&!adding){moved=99;navigator.vibrate?.(12);fahrtW?fahrtTap(...q):hier(...un(...q))}},520)}else moved=99;$('res').hidden=true;$('q').blur()};cv.oncontextmenu=e=>e.preventDefault();
+cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);pt.set(e.pointerId,xy(e));if(pt.size===1){moved=0}else{moved=99;vorTipp=null}$('res').hidden=true;$('q').blur()};
+/* Mit der Maus öffnet auch die rechte Taste das Menü der Stelle */
+cv.oncontextmenu=e=>{e.preventDefault();if(e.pointerType==='mouse'&&!adding&&!fahrtW)hier(...un(...xy(e)))};
+/* Verhindert auf dem iPhone die blaue Textauswahl beim Halten auf der Karte */
+cv.addEventListener('touchstart',e=>e.preventDefault(),{passive:false});
 cv.onpointermove=e=>{const o=pt.get(e.pointerId);if(!o)return;const n=xy(e);
   if(pt.size===1){moved+=Math.hypot(n[0]-o[0],n[1]-o[1]);if(moved>6)pan(n[0]-o[0],n[1]-o[1])}
   else if(pt.size===2){const q=[...pt.entries()].find(([i])=>i!==e.pointerId)[1],d0=Math.hypot(o[0]-q[0],o[1]-q[1])||1,d1=Math.hypot(n[0]-q[0],n[1]-q[1])||1,m0=[(o[0]+q[0])/2,(o[1]+q[1])/2],m1=[(n[0]+q[0])/2,(n[1]+q[1])/2];pan(m1[0]-m0[0],m1[1]-m0[1]);if(cam.t<1){const an=Math.atan2(n[1]-q[1],n[0]-q[0])-Math.atan2(o[1]-q[1],o[0]-q[0]);turn(Math.atan2(Math.sin(an),Math.cos(an)),m1[0],m1[1])}zoomAt(d1/d0,m1[0],m1[1])}
   pt.set(e.pointerId,n)};
-cv.onpointerup=e=>{clearTimeout(lang);const was=pt.size;pt.delete(e.pointerId);if(was===1&&moved<=6)tap(...xy(e))};cv.onpointercancel=e=>{clearTimeout(lang);pt.delete(e.pointerId)};
+/* Doppeltippen öffnet das Menü der Stelle. Der erste Tipp wirkt sofort, vorTipp merkt sich Zeit und Ort davon */
+const zweiter=e=>vorTipp&&e.timeStamp-vorTipp.t<350&&Math.hypot(e.clientX-vorTipp.x,e.clientY-vorTipp.y)<32,doppel=()=>{const[a,b]=vorTipp.o;vorTipp=null;navigator.vibrate?.(12);hier(a,b)};
+cv.onpointerup=e=>{const was=pt.size;pt.delete(e.pointerId);if(was!==1||moved>6)return;if(zweiter(e))return doppel();vorTipp=adding||fahrtW||e.button?null:{t:e.timeStamp,x:e.clientX,y:e.clientY,o:un(...xy(e))};if(!e.button)tap(...xy(e))};cv.onpointercancel=e=>{vorTipp=null;pt.delete(e.pointerId)};
+/* Öffnet der erste Tipp einen Punkt, kann dessen Blatt unter dem Finger liegen. Der zweite Tipp darf dann keinen Knopf darin auslösen */
+let keinKlick=0;$('sheet').addEventListener('pointerdown',e=>{if(zweiter(e)){keinKlick=e.timeStamp;e.preventDefault();doppel()}else keinKlick=0},true);$('sheet').addEventListener('click',e=>{if(keinKlick&&e.timeStamp-keinKlick<500){e.stopImmediatePropagation();e.preventDefault()}keinKlick=0},true);
 cv.addEventListener('wheel',e=>{e.preventDefault();zoomAt(Math.exp(-e.deltaY*(e.ctrlKey?.01:.0018)),...xy(e))},{passive:false});
 cv.onkeydown=e=>{const s=60/cam.z,k={ArrowLeft:[-s,0],ArrowRight:[s,0],ArrowUp:[0,-s],ArrowDown:[0,s]}[e.key];if(k){pan(-k[0]*cam.z,-k[1]*cam.z);e.preventDefault()}else if(e.key==='+')zoomAt(1.5);else if(e.key==='-')zoomAt(1/1.5)};
 function tap(x,y){if(fahrtW)return fahrtTap(x,y);if(adding){const[a,b]=un(x,y);if(adding==='ich'){setAdd(false);return setIch(a,b)}setAdd(false);return form({x:+a.toFixed(2),y:+b.toFixed(2)})}
@@ -1182,7 +1190,7 @@ const RI=['Norden','Nordosten','Osten','Südosten','Süden','Südwesten','Westen
 const weit=m=>m<1000?nf(Math.round(m/10)*10)+' m':(m/1000).toLocaleString('de-CH',{maximumFractionDigits:1})+' km',richt=(a,b)=>RI[Math.round(Math.atan2(b.x-a.x,a.y-b.y)/Math.PI*4+8)%8];
 function setIch(x,y,still){ich={x:+x.toFixed(2),y:+y.toFixed(2)};ls.s('ich',ich);draw();if(!still)say('Position gesetzt')}
 let ort=null;
-/* Menü nach langem Drücken */
+/* Menü nach Doppeltippen */
 function hier(x,y){ort={x,y};sel=null;const l=labels.reduce((a,b)=>dist(b,ort)<(a?dist(a,ort):40)?b:a,null),n=pois.reduce((a,b)=>dist(b,ort)<(a?dist(a,ort):2.5)?b:a,null);
   $('sheet').hidden=false;$('sheet').innerHTML=`<div class="hd"><div><h2>${esc(n?.n||l?.n||'Diese Stelle')}</h2><div class="sub">${n&&l?esc(l.n)+', ':''}${ich?`${weit(dist(ich,ort)*32)} von deiner Position`:'Was möchtest du hier tun?'}${meter(x,y)>0?`, etwa ${meter(x,y)} m über Meer`:''}</div></div><button class="x" data-a="x" aria-label="Schliessen">${X}</button></div><div class="acts"><button class="btn p" data-a="h1">Ich bin hier</button><button class="btn" data-w="ab">Route ab hier</button><button class="btn" data-w="hin">Route hierher</button><button class="btn" data-a="h2">Funde in der Nähe</button><button class="btn" data-a="h3">Rundtour ab hier</button><button class="btn" data-a="h4">Eigener Punkt</button>${ich?'<button class="btn bad" data-a="h5">Position löschen</button>':''}</div>`}
 function hierT(a){const o=ort;if(a==='h1'){close();setIch(o.x,o.y)}if(a==='h2'){setIch(o.x,o.y,true);close();begl()}if(a==='h3'){close();sel={x:o.x,y:o.y};$('rte').onclick()}if(a==='h4')form({x:+o.x.toFixed(2),y:+o.y.toFixed(2)});if(a==='h5'){ich=null;ls.s('ich',null);close();say('Position gelöscht')}}

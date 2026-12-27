@@ -26,6 +26,7 @@ svg.i{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-widt
 .page>*{max-width:860px;margin-inline:auto}
 h1{font-size:28px;line-height:1.1;margin:0 auto 14px;letter-spacing:-.5px}h2{font-size:17px;margin:0 0 6px}
 canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block;cursor:grab}
+#v-karte,nav{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}#v-karte input,#sheet p{-webkit-user-select:text;user-select:text}
 nav{position:fixed;inset:auto 0 0 0;z-index:30;display:flex;justify-content:center;background:var(--bar);border-top:1px solid var(--line);padding-bottom:var(--bot)}
 nav button{flex:1;max-width:190px;height:57px;color:var(--muted);font-size:13px;font-weight:500;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
 nav button[aria-current=page]{color:var(--acc);font-weight:600}
@@ -201,6 +202,6 @@ p.zg,h3.zg{padding:0 16px 12px;margin:0;border:0}h3.zg{padding-top:12px;font-siz
 /* Passt eine zwischengespeicherte Datei nicht zur Seite, alles frisch laden */
 addEventListener('error',e=>{if(window.geladen||!e.message)return;const l=document.getElementById('load');if(!l||document.getElementById('neu'))return;l.innerHTML='<b>Die App wurde aktualisiert</b><p class="sub">Einmal neu laden, dann passt alles wieder zusammen. Deine Haken bleiben erhalten.</p><button class="btn p" id="neu">Neu laden</button>';document.getElementById('neu').onclick=async()=>{await Promise.allSettled(['./','index.html','symbole.js','neues.js','app.js','earcut.js','drei.js','inhalt.json','lexikon.json','orte.json','detail.json','karte.json','fundorte.json'].map(f=>fetch(f,{cache:'reload'})));location.reload()}});
 </script>
-<script src="symbole.js?v=26"></script><script src="neues.js?v=26"></script><script src="earcut.js?v=26"></script><script src="drei.js?v=26"></script><script src="wege.js?v=26"></script><script src="app.js?v=26"></script>
+<script src="symbole.js?v=27"></script><script src="neues.js?v=27"></script><script src="earcut.js?v=27"></script><script src="drei.js?v=27"></script><script src="wege.js?v=27"></script><script src="app.js?v=27"></script>
 </body>
 </html>
