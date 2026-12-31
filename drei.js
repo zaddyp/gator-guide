@@ -68,10 +68,16 @@ void main(){vec2 q=stueck.xy+p*stueck.z;float h=grund(q)-basis;vec2 d=q-mitte;fl
  vec2 e=q-bildMitte;vU=(vec2(e.x*bildDreh.x-e.y*bildDreh.y,e.x*bildDreh.y+e.y*bildDreh.x)-bildLage.xy)/bildLage.zw;vP=q;}`;
 const GLSL_LANDF=`#version 300 es
 precision highp float;
-in vec2 vU;in vec2 vP;out vec4 o;uniform sampler2D bild;
+in vec2 vU;in vec2 vP;out vec4 o;uniform sampler2D bild;uniform float foto,weite;
 ${GLSL_FELD}
-void main(){float e=.6;vec3 n=normalize(vec3(grund(vP-vec2(e,0.))-grund(vP+vec2(e,0.)),grund(vP-vec2(0.,e))-grund(vP+vec2(0.,e)),2.*e));
- float d=dot(n,normalize(vec3(-.55,.38,.8)))/.767;o=vec4(texture(bild,vU).rgb*clamp(.45+.55*d,.5,1.22),1.);}`;
+void main(){float e=weite;vec3 n=normalize(vec3(grund(vP-vec2(e,0.))-grund(vP+vec2(e,0.)),grund(vP-vec2(0.,e))-grund(vP+vec2(0.,e)),2.*e));
+ vec3 b=texture(bild,vU).rgb;float d=dot(n,normalize(vec3(-.55,.38,.8)))/.767,st=1.-n.z,h=(grund(vP))*32.;
+ if(foto>.5){o=vec4(b*clamp(.72+.28*d,.62,1.12),1.);return;} /* Das Luftbild bringt eigene Schatten mit */
+ /* Spielkarte: Licht und Schatten der Hänge, Fels an steilen Stellen, oben etwas heller. Nur auf Land */
+ float gruen=smoothstep(.0,.06,b.g-max(b.r,b.b)*.98)*smoothstep(3.,12.,h),fels=smoothstep(.16,.38,st)*gruen;
+ b=mix(b,vec3(.62,.56,.45),fels*.42);b=mix(b,b*1.08+vec3(.07,.06,.02),gruen*smoothstep(60.,360.,h)*.6);
+ float s=d<1.?mix(1.,d,1.05):1.+(d-1.)*.95;b*=clamp(s,.34,1.32);b=mix(b,b*vec3(.86,.93,1.1),clamp(1.-d,0.,1.)*.6);
+ o=vec4(b,1.);}`;
 const earcut=window.earcut.default||window.earcut;
 let gl=null,cv=null,aus=false,pw,pb,pl,U={},tex=null,wand=[],baum=[],fertig=null,feld=null,feldVon=null,bild=null,netz=null;
 const zufall=(a,b)=>{const s=Math.sin(a*12.9898+b*78.233)*43758.5453;return s-Math.floor(s)};
@@ -147,7 +153,7 @@ function zeichne({cx,W,H,dpr,cam,layers,haus,x0,y0,x1,y1,nacht,boden,wieder,land
     const setz=p=>{gl.useProgram(p);const u=U[p.id];gl.uniform2f(u.mitte,cam.x,cam.y);gl.uniform2f(u.dreh,Math.cos(cam.r),Math.sin(cam.r));gl.uniform2f(u.schirm,W,H);gl.uniform1f(u.zoom,cam.z);gl.uniform1f(u.kipp,cam.t);gl.uniform1f(u.hoch,up);gl.uniform4f(u.lage,R,land?.12/R:0,0,0);hang(u);gl.uniform1i(u.tex,0);gl.uniform1f(u.nacht,nacht?1:0);gl.uniform1f(u.mitBoden,B?foto?2:1:0);if(B)gl.uniform3f(u.boden,B.x,B.y,B.s);return u};
     if(land){const b=land.bild;if(!bild)bild=flaeche(2,gl.LINEAR);if(b.neu){gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,bild);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,b.c)}
       netz??=gitter();gl.useProgram(pl);const u=U[pl.id];gl.uniform2f(u.mitte,cam.x,cam.y);gl.uniform2f(u.dreh,Math.cos(cam.r),Math.sin(cam.r));gl.uniform2f(u.schirm,W,H);gl.uniform1f(u.zoom,cam.z);gl.uniform1f(u.kipp,cam.t);gl.uniform1f(u.hoch,up);gl.uniform4f(u.lage,R,0,0,0);hang(u);
-      gl.uniform1i(u.bild,2);gl.uniform2f(u.bildMitte,b.x,b.y);gl.uniform2f(u.bildDreh,Math.cos(b.r),Math.sin(b.r));gl.uniform4f(u.bildLage,b.u,b.v,b.b,b.h);gl.bindVertexArray(netz.o);
+      gl.uniform1i(u.bild,2);gl.uniform1f(u.foto,foto?1:0);gl.uniform1f(u.weite,Math.min(1.2,Math.max(1/hf.q,2.2/cam.z)));gl.uniform2f(u.bildMitte,b.x,b.y);gl.uniform2f(u.bildDreh,Math.cos(b.r),Math.sin(b.r));gl.uniform4f(u.bildLage,b.u,b.v,b.b,b.h);gl.bindVertexArray(netz.o);
       let s=1/hf.q;while((x1-x0)*(y1-y0)/(s*TEIL)**2>30)s*=2;const g=s*TEIL,c=Math.cos(cam.r),n=Math.sin(cam.r),rx=(W/cam.z+g*1.5)/2;
       for(let y=Math.floor(y0/g)*g;y<y1;y+=g)for(let x=Math.floor(x0/g)*g;x<x1;x+=g){const X=x+g/2-cam.x,Y=y+g/2-cam.y;if(Math.abs(X*c-Y*n)>rx)continue;gl.uniform4f(u.stueck,x,y,s,0);gl.drawElements(gl.TRIANGLES,netz.n,gl.UNSIGNED_SHORT,0)}}
     const da=k=>nahe&&k.b[0]-rand<x1&&k.b[2]+rand>x0&&k.b[1]-rand<y1&&k.b[3]+rand>y0,baeume=cam.z>8?baum.filter(da):[],waende=wand.filter(da);
