@@ -80,7 +80,12 @@ const ico=(n,c='')=>`<svg class="i ${c}" viewBox="0 0 24 24" aria-hidden="true">
 SY=new Map(),eig=s=>syOn?SY.get(s):null,eigK=(k,t)=>t&&eig(`k:${k}|${t}`)||eig('k:'+k),ic=(k,t)=>{const e=eigK(k,t);return e?`<img class="ic eb" alt="" src="${e.u}">`:`<span class="ic" style="--c:${K[k][1]}">${svg(k)}</span>`};let syOn=true,syN='';
 const X='<svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>',CK='<i><svg class="i" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg></i>';
 const ls={g(k,d){try{return JSON.parse(localStorage.getItem('lk_'+k))??d}catch{return d}},s(k,v){try{localStorage.setItem('lk_'+k,JSON.stringify(v));return true}catch{return false}}};
-let P=[],byId=new Map(),found=new Set(ls.g('found',[])),own=ls.g('own',{}),pend=ls.g('pend',{});setTimeout(()=>{vids=ls.g('vids',{});stand=ls.g('stand',{})});
+let P=[],byId=new Map(),found=new Set(ls.g('found',[])),own=ls.g('own',{}),pend=ls.g('pend',{});/* Zusammengelegte Punkte: Haken wandern zum verbliebenen Eintrag */
+const ERSATZ={'card-liberty-city-wrath-008':'card-liberty-city-wrath-015','card-legends-of-ratface-011':'card-legends-of-ratface-019','vehicle-spawn-029':'standout-vehicle-290','vehicle-request-019':'wyman-car-007'};
+{let n=0;for(const a in ERSATZ)if(found.delete(a)){found.add(ERSATZ[a]);n++}
+  /* Das Portal hatte bis 2.2.1 vier Schritte, jetzt vierzehn */
+  if(!ls.g('portal14',0)){const e=[3,4].map(i=>found.delete('g-st-portal-'+i));if(e[0])found.add('g-st-portal-4');if(e[1])found.add('g-st-portal-14');if(e[0]||e[1])n++;ls.s('portal14',1)}if(n)ls.s('found',[...found])}
+setTimeout(()=>{vids=ls.g('vids',{});stand=ls.g('stand',{})});
 let F=Object.assign({on:['flamingo','card','watch','mural','own'],st:'offen',a:'',v:'',s:''},ls.g('filter',{}));F.on=new Set(F.on);F.x=new Set(F.x||[]);/* F.x: abgewählte Unterarten als 'Kategorie|Art' */
 /* ich: eigene Position; fotos: Punkte mit eigenem Foto; aus: abgeschaltete Funktionen */
 let ich=ls.g('ich',null);const fotos=new Set(ls.g('fotos',[])),aus=new Set(ls.g('aus',[])),an=k=>!aus.has(k);
@@ -127,7 +132,7 @@ const match=(p,on=F.on)=>nur&&on===F.on?nur.s.has(p.i):on.has(p.k)&&!(p.t&&F.x.h
 function refresh(){zC=null;pzBild();vis=[...byId.values()].filter(p=>match(p));ls.s('filter',{...F,on:[...F.on],x:[...F.x]});chips();draw();sub();if(!$('flt').hidden)filt(true);if(sel&&!$('sheet').hidden&&!$('pf'))card();else if(route&&!sel)rsheet()}
 /* Über der Karte stehen nur die groben Gruppen. Ist erst ein Teil davon an, zeigt der Knopf das mit einem Punkt */
 const gbAn=g=>{const n=g[2].filter(k=>F.on.has(k)).length;return n===g[2].length&&!g[2].some(k=>[...F.x].some(x=>x.startsWith(k+'|')))?'true':n?'mixed':'false'};
-function chips(){const e=$('chips'),x=e.scrollLeft;e.innerHTML=(nur?`<button class="chip pre" data-nur="1" aria-pressed="true">${ico('x')}Nur ${esc(nur.t)}</button>`:'')+(F.on.size&&!nur?`<button class="chip pre" data-off="1">${ico('x')}Alles aus</button>`:'')+GB.map((g,i)=>`<button class="chip pre" data-pre="${i}" aria-pressed="${nur?'false':gbAn(g)}">${ico(g[1])}${g[0]}</button>`).join('')+(pk?`<button class="chip pre" data-pk="1" aria-pressed="${pkOn}">${ico('layers')}Detailkarte</button>`:'');e.scrollLeft=x}
+function chips(){const e=$('chips'),x=e.scrollLeft;e.innerHTML=(nur?`<button class="chip pre" data-nur="1" aria-pressed="true">${ico('x')}Nur ${esc(nur.t)}</button>`:'')+(F.on.size&&!nur?`<button class="chip pre" data-off="1">${ico('x')}Alles aus</button>`:'')+GB.map((g,i)=>`<button class="chip pre" data-pre="${i}" aria-pressed="${nur?'false':gbAn(g)}">${ico(g[1])}${g[0]}</button>`).join('')+(pk?`<button class="chip pre" data-pk="1" aria-pressed="${pkOn}">${ico('layers')}Detailkarte</button>`:'');e.scrollLeft=x;satKn()}
 /* Ganze Gruppe ein- oder ausblenden. Andere Gruppen bleiben, wie sie sind */
 const preset=i=>{const g=GB[i],war=!nur&&gbAn(g)==='true';nur=null;for(const k of g[2]){freeX(k);war?F.on.delete(k):F.on.add(k)}if(!war){F.a=F.v=F.s='';if(F.st==='gef')F.st='offen'}route=null;close();refresh();if(!war)say(`${g[0]}: ${nf(vis.filter(p=>g[2].includes(p.k)).length)} Punkte`)};
 const freeX=k=>{for(const x of F.x)if(x.startsWith(k+'|'))F.x.delete(x)};
@@ -178,7 +183,7 @@ async function biSy(k){const b={};let n=0;for(const[s,e]of SY)if(!s.startsWith('
 const loadBild=async()=>{try{const f=await holen('bilder');if(f)useBild(await readBild(f))}catch{}};
 
 /* ---- Eigene Kartendatei ----
-   ZIP ohne Kompression: karte.json {app:'gator-guide',art:'karte',v:1,name,min,max,meer} und Kacheln z/x/y.jpg, dazu freiwillig bauten.json und hoehen.json mit hoehen.bin.
+   ZIP ohne Kompression: karte.json {app:'gator-guide',art:'karte',v:1,name,min,max,meer,sat?:{min,max,meer}} und Kacheln z/x/y.jpg, für das Satellitenbild s/z/x/y.webp, dazu freiwillig bauten.json und hoehen.json mit hoehen.bin.
    Eine Kachel deckt 256/2^z Karteneinheiten ab. Die Datei bleibt als Ganzes auf dem Gerät, Kacheln werden einzeln daraus gelesen. */
 let pk=null,pkOn=ls.g('pkOn',true);const tiles=new Map(),busy=new Set();
 /* Verzeichnis einer ZIP-Datei ohne Kompression: Name → [Anfang, Länge]. alle enthält auch komprimierte Namen */
@@ -191,20 +196,28 @@ async function readPack(f){const ix=await zipIx(f);
   /* freiwillig für 3D: bauten.json {v:2,haus:[[Höhe,Stil,Farbe,Umriss,Loch …]],bahn:[[Umriss …]],pfeiler:[[x,y …]],baum:[[Palmen x,y …],[Laubbäume x,y …]]} oder älter gebaeude.json [[Höhe,Umriss …]] */
   let haus=null;const kasten=g=>{const b=[1e9,1e9,-1e9,-1e9];for(let i=0;i<g[0].length;i+=2){b[0]=Math.min(b[0],g[0][i]);b[1]=Math.min(b[1],g[0][i+1]);b[2]=Math.max(b[2],g[0][i]);b[3]=Math.max(b[3],g[0][i+1])}return b},js=async n=>JSON.parse(await(await part1(k,n)).text());
   try{if(ix.has('bauten.json')){const j=await js('bauten.json');haus=j.haus.map(([h,s,c,...g])=>({g,b:kasten(g),h,s,c}));
-      (j.bahn||[]).forEach(g=>haus.push({g,b:kasten(g),h:.27,z:.225,s:'b'}));
-      for(const p of(j.pfeiler||[]).flat().reduce((a,v,i)=>(i%2?a[a.length-1].push(v):a.push([v]),a),[])){const e=.035,g=[[p[0]-e,p[1]-e,p[0]+e,p[1]-e,p[0]+e,p[1]+e,p[0]-e,p[1]+e]];haus.push({g,b:kasten(g),h:.225,s:'b'})}if(j.baum)haus.baum=j.baum}
+      /* freiwillig: e gemessene Höhen, hg Zugehörigkeit der Teile zu einem Bau, bz Höhe je Bahntrasse in Metern, bh Höhe je Baum in Metern */
+      if(j.e){haus.echt=1;const G=new Map();if(j.hg)haus.forEach((b,i)=>{const g=j.hg[i],q=G.get(g);if(q){b.u=q;q.h=Math.max(q.h,b.h)}else G.set(g,b.u={b:b.b,g:b.g,h:b.h})})}
+      const bz=i=>j.bz?.[i]?j.bz[i]/32:.27;(j.bahn||[]).forEach((g,i)=>haus.push({g,b:kasten(g),h:bz(i),z:bz(i)-.045,s:'b'}));
+      (j.pfeiler||[]).forEach((l,n)=>{for(let i=0;i+1<l.length;i+=2){const e=.035,x=l[i],y=l[i+1],g=[[x-e,y-e,x+e,y-e,x+e,y+e,x-e,y+e]];haus.push({g,b:kasten(g),h:bz(n)-.045,s:'b'})}});if(j.baum){haus.baum=j.baum;haus.bh=j.bh}}
     else if(ix.has('gebaeude.json'))haus=(await js('gebaeude.json')).map(([h,...g])=>({g,b:kasten(g),h}))}catch{haus=null}
   /* freiwillig für Berge: hoehen.json {x,y,b,h,q,f} und hoehen.bin (Uint16, kleinstes Byte zuerst): b mal h Werte ab Punkt x,y mit q Werten je Karteneinheit, Meter über Meer = Wert / f */
   let berg=null;try{if(ix.has('hoehen.json')){const j=await js('hoehen.json'),r=new DataView(await(await part1(k,'hoehen.bin')).arrayBuffer()),n=j.b*j.h;if(!(j.b>1&&j.h>1&&j.b<=2048&&j.h<=2048&&j.q>0&&j.f>0&&r.byteLength===n*2))throw 0;
       const d=new Float32Array(n);for(let i=0;i<n;i++)d[i]=r.getUint16(2*i,true)/j.f/32;berg=grob({x:+j.x,y:+j.y,b:j.b,h:j.h,q:+j.q,d})}}catch{berg=null}
-  return{...k,haus,berg,min:m.min,max:m.max,name:String(m.name||'Detailkarte').slice(0,40),meer:/^#[0-9a-f]{6}$/i.test(m.meer)?m.meer:''}}
+  const far=v=>/^#[0-9a-f]{6}$/i.test(v)?v:'',s=m.sat;return{...k,haus,berg,min:m.min,max:m.max,name:String(m.name||'Detailkarte').slice(0,40),meer:far(m.meer),sat:s&&s.min>=0&&s.max>=s.min&&s.max<=9?{min:s.min,max:s.max,meer:far(s.meer)}:null}}
+/* Aktive Ebene der eigenen Karte: gezeichnet oder Satellitenbild */
+let satOn=ls.g('satOn',false);const ebene=()=>satAn()?{...pk.sat,n:(l,x,y)=>`s/${l}/${x}/${y}.webp`}:{min:pk.min,max:pk.max,meer:pk.meer,n:(l,x,y)=>`${l}/${x}/${y}.jpg`};
+const satAn=()=>!!(pk?.sat&&pkOn&&satOn);
+/* Knopf auf der Karte und Quellenangabe dazu */
+function satKn(){const e=$('satB'),an=satAn();e.hidden=!pk?.sat;e.setAttribute('aria-pressed',an);e.innerHTML=ico(an?'map':'camera')+(an?'Gezeichnet':'Satellit');e.setAttribute('aria-label',an?'Gezeichnete Karte zeigen':'Satellitenbild zeigen');$('credS').innerHTML=an?', Bild: <a href="https://gtafactory.com">GTA Factory</a>':''}
+function setSat(v){satOn=v;if(v&&!pkOn){pkOn=true;ls.s('pkOn',true)}ls.s('satOn',v);loaded++;rt.s=0;pkInfo();chips();draw()}
 /* Grobes Raster (8 Einheiten): Höchstwert für den sichtbaren Ausschnitt, geglättetes Mittel für die Höhe der Kamera */
 function grob(f){const s=Math.round(8*f.q),b=Math.ceil(f.b/s),h=Math.ceil(f.h/s),m=new Float32Array(b*h),t=new Float32Array(b*h),c=new Float32Array(b*h);f.d.forEach((v,i)=>{const k=Math.floor(Math.floor(i/f.b)/s)*b+Math.floor(i%f.b/s);t[k]+=v;c[k]++;if(v>m[k])m[k]=v});
   const g=t.map((_,i)=>{let a=0,n=0;const x=i%b,y=Math.floor(i/b);for(let Y=y-1;Y<=y+1;Y++)for(let X=x-1;X<=x+1;X++)if(X>=0&&Y>=0&&X<b&&Y<h){a+=t[Y*b+X]/c[Y*b+X];n++}return a/n});return{...f,grob:{x:f.x,y:f.y,b,h,q:f.q/s,d:g},max:m}}
 const wert=(f,x,y)=>{const u=(x-f.x)*f.q-.5,v=(y-f.y)*f.q-.5,i=Math.floor(u),j=Math.floor(v);if(i<0||j<0||i>f.b-2||j>f.h-2)return 0;const a=u-i,b=v-j,k=j*f.b+i,d=f.d;return(d[k]*(1-a)+d[k+1]*a)*(1-b)+(d[k+f.b]*(1-a)+d[k+f.b+1]*a)*b};
 /* Berge gelten nur in der 3D-Ansicht der eigenen Karte */
 let bergAn=ls.g('bergAn',true);const berge=()=>cam.t<1&&pk&&pkOn&&bergAn&&pk.berg&&window.Drei?.geht()?pk.berg:null,meter=(x,y)=>pk&&pkOn&&pk.berg?Math.round(wert(pk.berg,x,y)*32):null;
-async function part1({f,ix},n){const[o,s]=ix.get(n),h=new DataView(await f.slice(o,o+30).arrayBuffer()),a=o+30+h.getUint16(26,true)+h.getUint16(28,true);return f.slice(a,a+s,'image/jpeg')}
+async function part1({f,ix},n){const[o,s]=ix.get(n),h=new DataView(await f.slice(o,o+30).arrayBuffer()),a=o+30+h.getUint16(26,true)+h.getUint16(28,true);return f.slice(a,a+s,/webp$/.test(n)?'image/webp':'image/jpeg')}
 function tile(n){const t=tiles.get(n);if(t){tiles.delete(n);tiles.set(n,t);return t}
   if(pk.ix.has(n)&&!busy.has(n)&&busy.size<24){const k=pk;busy.add(n);part1(k,n).then(createImageBitmap).then(b=>{if(k!==pk)return b.close();tiles.set(n,b);loaded++;while(tiles.size>280){const[a,c]=tiles.entries().next().value;tiles.delete(a);c.close()}}).catch(()=>k.ix.delete(n)).finally(()=>{busy.delete(n);draw()})}}
 /* Quadratischer Bodenausschnitt als Textur für die Dächer in 3D */
@@ -213,9 +226,10 @@ function roofTex(x0,y0,x1,y1){const s=Math.max(x1-x0,y1-y0),in_=rt.s&&x0>=rt.x&&
   if(in_&&rt.n===loaded)return{...rt,neu:false};if(in_&&performance.now()-rt.t<350){setTimeout(draw,360);return{...rt,neu:false}}
   rt.c??=Object.assign(document.createElement('canvas'),{width:2048,height:2048});if(!in_){rt.s=s*1.35;rt.x=(x0+x1-rt.s)/2;rt.y=(y0+y1-rt.s)/2}
   const g=rt.c.getContext('2d'),q=2048/rt.s;g.setTransform(1,0,0,1,0,0);g.fillStyle='#9fb0c8';g.fillRect(0,0,2048,2048);g.setTransform(q,0,0,q,-rt.x*q,-rt.y*q);ground(rt.x,rt.y,rt.x+rt.s,rt.y+rt.s,g,q);rt.n=loaded;rt.t=performance.now();return{...rt,neu:true}}
-function ground(x0,y0,x1,y1,cx=cv.getContext('2d'),q=cam.z*dpr){const l=Math.max(pk.min,Math.min(pk.max,Math.round(Math.log2(q)))),u=256/2**l,e=.4*dpr/q;
-  for(let y=Math.floor(y0/u);y*u<y1;y++)for(let x=Math.floor(x0/u);x*u<x1;x++){const n=`${l}/${x}/${y}.jpg`;if(!pk.ix.has(n))continue;const t=tile(n);if(t){cx.drawImage(t,x*u,y*u,u+e,u+e);continue}
-    for(let d=1;l-d>=pk.min;d++){const q=2**d,X=Math.floor(x/q),Y=Math.floor(y/q),a=tiles.get(`${l-d}/${X}/${Y}.jpg`)||(l-d===pk.min&&tile(`${l-d}/${X}/${Y}.jpg`));if(a){const w=a.width/q;cx.drawImage(a,(x-X*q)*w,(y-Y*q)*w,w,w,x*u,y*u,u+e,u+e);break}}}}
+function ground(x0,y0,x1,y1,cx=cv.getContext('2d'),q=cam.z*dpr){const E=ebene(),l=Math.max(E.min,Math.min(E.max,Math.round(Math.log2(q)))),u=256/2**l,e=.4*dpr/q;
+  /* Fehlt eine Kachel oder lädt sie noch, springt die nächstgröbere ein. Gibt es sie gar nicht, wird die feinste vorhandene geladen */
+  for(let y=Math.floor(y0/u);y*u<y1;y++)for(let x=Math.floor(x0/u);x*u<x1;x++){const n=E.n(l,x,y),da=pk.ix.has(n),t=da&&tile(n);if(t){cx.drawImage(t,x*u,y*u,u+e,u+e);continue}
+    let hol=!da;for(let d=1;l-d>=E.min;d++){const q=2**d,X=Math.floor(x/q),Y=Math.floor(y/q),N=E.n(l-d,X,Y);if(!pk.ix.has(N))continue;const a=tiles.get(N)||((hol||l-d===E.min)&&tile(N));hol=false;if(a){const w=a.width/q;cx.drawImage(a,(x-X*q)*w,(y-Y*q)*w,w,w,x*u,y*u,u+e,u+e);break}}}}
 /* Boden als Bild in Blickrichtung für das Gelände. Bleibt beim Verschieben gültig, solange der Ausschnitt reicht */
 const lt={c:null};
 function landTex(ob,un_){const z=cam.z,d=Math.min(dpr,2),kv=Math.max(cam.t,.7),c=Math.cos(cam.r),s=Math.sin(cam.r),b=W/z,v0=-(H/2+ob)/z/cam.t,h=(H+ob+un_)/z/cam.t;
@@ -224,11 +238,12 @@ function landTex(ob,un_){const z=cam.z,d=Math.min(dpr,2),kv=Math.max(cam.t,.7),c
     if(da&&gleich&&lt.n===loaded)return{...lt,neu:false};if(da&&performance.now()-lt.t<220){clearTimeout(lt.w);lt.w=setTimeout(draw,230);return{...lt,neu:false}}}
   const B=b*1.16,V=h*1.12,q=Math.min(z*d,4096/B,4096/(V*kv)),w=Math.ceil(B*q),k=Math.ceil(V*q*kv);lt.c??=document.createElement('canvas');if(lt.c.width!==w||lt.c.height!==k){lt.c.width=w;lt.c.height=k}
   Object.assign(lt,{x:cam.x,y:cam.y,r:cam.r,z,kv,pk,u:-B/2,v:v0-h*.06,b:B,h:V,n:loaded,t:performance.now()});
-  const g=lt.c.getContext('2d'),e=(u,v)=>[u*c+v*s+cam.x,v*c-u*s+cam.y],E=[e(lt.u,lt.v),e(lt.u+B,lt.v),e(lt.u,lt.v+V),e(lt.u+B,lt.v+V)],X=E.map(v=>v[0]),Y=E.map(v=>v[1]);g.setTransform(1,0,0,1,0,0);g.fillStyle=pk.meer||col.sea;g.fillRect(0,0,w,k);
+  const g=lt.c.getContext('2d'),e=(u,v)=>[u*c+v*s+cam.x,v*c-u*s+cam.y],E=[e(lt.u,lt.v),e(lt.u+B,lt.v),e(lt.u,lt.v+V),e(lt.u+B,lt.v+V)],X=E.map(v=>v[0]),Y=E.map(v=>v[1]);g.setTransform(1,0,0,1,0,0);g.fillStyle=ebene().meer||col.sea;g.fillRect(0,0,w,k);
   g.setTransform(q*c,q*s*kv,-q*s,q*c*kv,(-(cam.x*c-cam.y*s)-lt.u)*q,(-(cam.x*s+cam.y*c)-lt.v)*q*kv);ground(Math.min(...X),Math.min(...Y),Math.max(...X),Math.max(...Y),g,q);return{...lt,neu:true}}
 const idb=(fn,nurLesen)=>new Promise((ok,no)=>{const q=indexedDB.open('gator-guide',1);q.onupgradeneeded=()=>q.result.createObjectStore('datei');q.onerror=()=>no(q.error);q.onsuccess=()=>{const t=q.result.transaction('datei',nurLesen?'readonly':'readwrite'),r=fn(t.objectStore('datei'));t.oncomplete=()=>{q.result.close();ok(r?.result)};t.onerror=t.onabort=()=>{q.result.close();no(t.error)}}});
 const usePack=k=>{pk=k;tiles.forEach(b=>b.close());tiles.clear();pkInfo();chips();draw()};
-function pkInfo(t){$('pkT').textContent=t||(pk?`«${pk.name}» ist geladen, ${nf(Math.round(pk.f.size/1e6))} MB.`:'Nicht geladen. Ersetzt die eingebaute Karte durch eine genauere, auf Wunsch mit Bergen in 3D.');$('pkX').hidden=!pk;$('pkHz').hidden=$('pkHa').hidden=!pk?.berg;$('pkHa').textContent=`Berge in 3D: ${bergAn?'an':'aus'}`;$('pkHa').setAttribute('aria-pressed',bergAn)}
+function pkInfo(t){$('pkT').textContent=t||(pk?`«${pk.name}» ist geladen, ${nf(Math.round(pk.f.size/1e6))} MB.`:'Nicht geladen. Ersetzt die eingebaute Karte durch eine genauere, auf Wunsch mit Bergen in 3D.');$('pkX').hidden=!pk;$('pkSa').hidden=!pk?.sat;$('pkSa').textContent=`Satellitenbild: ${satAn()?'an':'aus'}`;$('pkSa').setAttribute('aria-pressed',satAn());$('pkHz').hidden=$('pkHa').hidden=!pk?.berg;$('pkHa').textContent=`Berge in 3D: ${bergAn?'an':'aus'}`;$('pkHa').setAttribute('aria-pressed',bergAn)}
+$('pkSa').onclick=$('satB').onclick=()=>setSat(!satAn());
 $('pkHa').onclick=()=>{bergAn=!bergAn;ls.s('bergAn',bergAn);pkInfo();draw()};
 /* Springt in 3D zum höchsten Punkt der Datei */
 $('pkHz').onclick=()=>{const f=pk?.berg;if(!f)return;bergAn=pkOn=true;ls.s('bergAn',true);ls.s('pkOn',true);pkInfo();chips();close();show('karte');if(cam.t===1)$('d3').onclick();const i=f.d.reduce((m,v,i)=>v>f.d[m]?i:m,0);Object.assign(cam,{x:f.x+(i%f.b+.5)/f.q,y:f.y+(Math.floor(i/f.b)+.5)/f.q,z:7,t:.4});draw()};
@@ -277,7 +292,7 @@ const halte=(X,Y,fn)=>{const[x,y]=un(X,Y);fn();for(let i=0;i<(berge()?6:1);i++){
 const fit=()=>{const h=Math.max(H-150,H*.6);cam={...cam,r:0,x:398,y:500-(H-h)/6,z:Math.min(W/400,h/560)};draw()};
 const clampCam=()=>{const f=fahrt?600:0;cam.z=Math.max(f?.2:.4,Math.min(60,cam.z));cam.x=Math.max(170-f,Math.min(640+f,cam.x));cam.y=Math.max(210-f,Math.min(785+f,cam.y))};
 const mix=(a,f)=>{const n=parseInt(a.slice(1),16);return'rgb('+[n>>16,n>>8&255,n&255].map(v=>Math.round(v*f)).join()+')'};
-function solid(x0,y0,x1,y1,land){if(window.Drei?.zeichne({cx,W,H,dpr,cam,layers,haus:pk&&pkOn&&pk.haus||layers.building||[],x0,y0,x1,y1,nacht:dark(),boden:pk&&pkOn?roofTex:null,wieder:draw,land,nahe:cam.z>=3.5}))return true;if(land)return false;
+function solid(x0,y0,x1,y1,land){if(window.Drei?.zeichne({cx,W,H,dpr,cam,layers,haus:pk&&pkOn&&pk.haus||layers.building||[],x0,y0,x1,y1,nacht:dark(),boden:pk&&pkOn?roofTex:null,wieder:draw,land,nahe:cam.z>=3.5,foto:satAn()}))return true;if(land)return false;
   cx.setTransform(dpr,0,0,dpr,0,0);const up=Math.sqrt(1-cam.t*cam.t)*cam.z,L=[];
   for(const b of layers.building||[])if(b.b[0]<x1&&b.b[2]>x0&&b.b[1]<y1&&b.b[3]>y0)L.push([px({x:(b.b[0]+b.b[2])/2,y:(b.b[1]+b.b[3])/2})[1],b]);
   L.sort((a,b)=>a[0]-b[0]);cx.lineWidth=.7;cx.lineJoin='round';
@@ -289,7 +304,7 @@ function solid(x0,y0,x1,y1,land){if(window.Drei?.zeichne({cx,W,H,dpr,cam,layers,
 const dark=()=>parseInt(col.card?.slice(1,3),16)<90;
 let raf=0;const draw=()=>{raf||=requestAnimationFrame(paint)};
 function paint(){raf=0;if(!W)return;clampCam();const z=cam.z;
-  cx.setTransform(dpr,0,0,dpr,0,0);const own=pk&&pkOn;cx.fillStyle=own&&pk.meer||col.sea;cx.fillRect(0,0,W,H);
+  cx.setTransform(dpr,0,0,dpr,0,0);const own=pk&&pkOn;cx.fillStyle=own&&ebene().meer||col.sea;cx.fillRect(0,0,W,H);
   if(layers){const t=dpr*z;const c=Math.cos(cam.r),s=Math.sin(cam.r),k=cam.t;cx.setTransform(t*c,t*s*k,-t*s,t*c*k,dpr*(W/2-(cam.x*c-cam.y*s)*z),dpr*(H/2-(cam.x*s+cam.y*c)*z*k));
     /* Mit Bergen reicht der Ausschnitt weiter: Hohes ragt von unten ins Bild, Tiefes sinkt von oben hinein */
     const f=berge(),basis=f?wert(f.grob,cam.x,cam.y):0,ecke=(o,u)=>{const q=[un0(0,-o),un0(W,-o),un0(0,H+u),un0(W,H+u)],X=q.map(v=>v[0]),Y=q.map(v=>v[1]);return[Math.min(...X),Math.min(...Y),Math.max(...X),Math.max(...Y)]};let ob=0,un_=k<1?160:0;
@@ -399,7 +414,7 @@ function wissen(p){const o=pois.reduce((a,b)=>nrm(b.n)!==nrm(p.n)&&dist(b,p)<(a?
 let mkP=[];
 function mini(p){const c=$('mk');mkP=[];if(!c||!layers)return;const R=B.o[p.i].w.map(w=>byId.get(w[3])).filter(Boolean),w=c.clientWidth||340,h=190,D=Math.min(3,devicePixelRatio||1);c.width=w*D;c.height=h*D;const g=c.getContext('2d'),A=[p,...R],xs=A.map(q=>q.x),ys=A.map(q=>q.y),X=(Math.min(...xs)+Math.max(...xs))/2,Y=(Math.min(...ys)+Math.max(...ys))/2,z=Math.min(70,(w-64)/Math.max(.1,Math.max(...xs)-Math.min(...xs)),(h-56)/Math.max(.1,Math.max(...ys)-Math.min(...ys)));
   const x0=X-w/2/z,x1=X+w/2/z,y0=Y-h/2/z,y1=Y+h/2/z,each=(n,f)=>{for(const l of layers[n]||[])if(l.b[0]<x1&&l.b[2]>x0&&l.b[1]<y1&&l.b[3]>y0)f(l.p)},own=pk&&pkOn;
-  g.fillStyle=own&&pk.meer||col.sea;g.fillRect(0,0,w*D,h*D);g.setTransform(z*D,0,0,z*D,-x0*z*D,-y0*z*D);g.lineCap=g.lineJoin='round';
+  g.fillStyle=own&&ebene().meer||col.sea;g.fillRect(0,0,w*D,h*D);g.setTransform(z*D,0,0,z*D,-x0*z*D,-y0*z*D);g.lineCap=g.lineJoin='round';
   if(own)ground(x0,y0,x1,y1,g,z*D);else{for(const n of['shallow','land','urban','park','sand','paved','golf','green','pier']){g.fillStyle=col[n];each(n,q=>g.fill(q,'evenodd'))}
     for(const[cl,e]of[[col.case,.1],[col.road,0]])for(const[n,b]of[['street',.3],['minor',.36],['main',.45]]){g.strokeStyle=cl;g.lineWidth=b+e;each(n,q=>g.stroke(q))}g.strokeStyle=col.hwy;g.lineWidth=.45;each('highway',q=>g.stroke(q));
     g.fillStyle=col.bld;g.strokeStyle=col.wall;g.lineWidth=.8/z;each('building',q=>{g.fill(q,'evenodd');g.stroke(q)})}
@@ -649,7 +664,8 @@ function albTap(x){if(x.target.closest('[data-an]'))return anK(x);const t=x.targ
 const row=p=>`<div class="row${found.has(p.i)?' done':''}"><button data-go="${esc(p.i)}" style="display:flex;gap:12px;align-items:center;flex:1;text-align:left;padding:0;min-height:44px">${ic(p.k,p.t)}<span style="flex:1"><b>${esc(p.n)}</b><small>${esc((p.m?[p.m.o,'Kapitel '+p.m.kap]:[p.a,p.d]).filter(Boolean).join(' · ')||K[p.k][0])}</small></span></button><button class="ck" data-ck="${esc(p.i)}" aria-pressed="${found.has(p.i)}" aria-label="Gefunden">${CK}</button></div>`;
 const nrm=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
 $('q').oninput=suche;
-$('q').onfocus=$('q').oninput;
+/* Ein offener Fundort würde die Treffer verdecken */
+$('q').onfocus=()=>{if(sel&&!$('sheet').hidden)close();suche()};
 const go=e=>{const a=e.target.closest('[data-go]'),c=e.target.closest('[data-ck]'),o=e.target.closest('[data-ort]');if(o){const l=pois[o.dataset.ort];$('res').hidden=true;close();cam.x=l.x;cam.y=l.y;cam.z=Math.max(cam.z,22);show('karte');return say(l.n)}if(a){$('res').hidden=true;show('karte');pick(byId.get(a.dataset.go),true)}if(c){toggle(byId.get(c.dataset.ck));if(!$('res').hidden)$('q').oninput()}};$('res').onclick=e=>sucheTap(e)||go(e);
 $('list').onclick=e=>{const m=e.target.closest('summary'),l=e.target.closest('[data-ml]')?.dataset.ml,k=e.target.dataset.lk;if(m){e.preventDefault();const i=m.parentNode.dataset.l;oL.has(i)?oL.delete(i):oL.add(i);list();document.querySelector(`[data-l="${CSS.escape(i)}"]>summary`)?.focus({preventScroll:true})}else if(l){mL[l]=(mL[l]||60)+100;list()}else if(k)showOn([k]);else go(e)};
 const ord=()=>{const o=Object.keys(K);return[...vis].sort((a,b)=>o.indexOf(a.k)-o.indexOf(b.k)||a.n.localeCompare(b.n,'de',{numeric:true}))};
